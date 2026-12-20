@@ -17,11 +17,11 @@ result. No scenery dataset is part of the active work.
 | M2 | GNM-bound Gaussian adapter | Partial pass | NumPy and PyTorch MPS unit checks pass. 22.5k probe splats evaluated across neutral, smile, jaw, blink, asymmetric, and three fitted views. Signed-distance regional penetration gate remains open. | 30–60 min |
 | M3 | Metal render comparison at 512×512 | Baseline complete | Same 26,701 Gaussian arrays, 512×512 camera, and zero radius clipping. MetalSplat 456.5 renderer FPS; mpsplat 7.67 FPS. Both outputs visually inspected; parity metrics recorded. | — |
 | M4 | Dynamic deformation comparison | Partial | 120 changing jaw-drop frames at fixed head pose. MetalSplat 141.8 delivered FPS (7.03 ms p50 / 7.26 ms p95); mpsplat 7.27 FPS (137.29 ms p50 / 139.44 ms p95). This is a short diagnostic, not the required 60-second changing-expression-and-pose run. Flat-color only. | 30–60 min |
-| M4a | Real-time deformation optimization | Partial pass | Refreshed hot-path timing: GNM NumPy mesh evaluation 2.16 ms p50; MPS attachment update 2.95 ms p50; combined 5.10 ms p50 for 26.7k splats. This is below the 15 ms engineering target in this benchmark, but no 60-second profile or pose stress test has passed. | 30–60 min |
-| M4b | Reference expansion and camera calibration | Not started | Target 8–12 consistent views; validate shared identity, calibrated reprojection residuals and held-out view/expression split before expensive fitting. Three existing views remain smoke-test inputs. | Estimate after calibration audit |
+| M4a | Real-time deformation optimization | Partial pass | Full official GNM identity/expression/root-yaw call on PyTorch MPS plus attachment update: 12.30 ms p50 for 26.7k splats in the 60-second run. MPS GNM output matches NumPy with maximum vertex error 4.5e-8 m. | 30–60 min |
+| M4b | Reference expansion and camera calibration | Calibration gate passed; holdout audit partial | Nine generated candidate views; GLR V4 detected all nine with 729 points each on LiteRT Metal. Shared-identity GNM PnP calibration passes predeclared thresholds for all nine: inlier fraction ≥0.60, median ≤4 px, p95 ≤8 px. These are generated candidates, not captured footage. | 30–60 min |
 | M4c | Audio-to-GNM controller | Not started | Evaluate Wav2ARKit or compatible alternative, calibrate to native GNM parameters, validate expression controls, lip sync and streaming latency. Keep identity fixed. | Estimate after controller smoke test |
 | M5 | Photorealistic appearance training | Not started | Optimize GNM-attached splats against reference views; retain one view and expression set for holdout. Report PSNR/SSIM and independent visual review. | 2–4 h |
-| M6 | Animation and novel-view validation | Not started | 180-degree rotation, expressions, talking head, held-out camera. Confirm no detachments/penetrations. | 2–3 h |
+| M6 | Animation and novel-view validation | Partial | MetalSplat sustained a 60-second changing GNM jaw + head-yaw loop at 512×512: 124.65 FPS, p50 7.18 ms, p95 12.42 ms, zero frames over 33.33 ms, 1.66 GB peak process RSS. Flat-color probe only; no speech, broad expression set, or 180-degree sweep. | 2–3 h |
 | M7 | Final delivery | Not started | Watch final video; save checkpoint, final images/video, memory and FPS reports, guide, and quality report. | 1–2 h |
 
 ## Measured evidence to date
@@ -45,6 +45,24 @@ result. No scenery dataset is part of the active work.
   has not been tested.
 - Current deformation hot path: GNM NumPy p50 2.16 ms; MPS attachment update
   p50 2.95 ms; combined p50 5.10 ms. These are separate from renderer latency.
+- Full official GNM PyTorch MPS identity/expression/root-yaw calls matched
+  NumPy output with maximum vertex error 4.47e-8 m across neutral, smile, jaw,
+  blink, asymmetric and head-yaw states. The MPS GNM median was 3.74 ms across
+  those states, so it is correct but not faster than the roughly 2.26 ms NumPy
+  median on this mesh.
+- 60-second changing jaw + root-yaw benchmark using full GNM PyTorch MPS:
+  7,474 frames, 124.65 delivered FPS, 7.18 ms p50 / 12.42 ms p95, zero frames
+  over 33.33 ms, 1,659,338,752 bytes peak process RSS. This validates the
+  controller-free deformation/render loop, not speech or final appearance.
+- Nine candidate references ran through official GLR V4 `vit_large`; all nine
+  produced 729 landmarks and visible overlays. LiteRT logged its GPU Metal
+  accelerator as registered. Per-image detection and inference took 2.74–4.34
+  s; model and detector initialization took 0.27 s; peak process RSS was 3.51
+  GB.
+- Shared-focal camera fitting to the existing GNM identity passed 9/9 views.
+  Inlier fractions range 0.727–0.900, median inlier reprojection error 2.44–
+  2.78 px, and p95 5.19–6.63 px. Regional residuals are in the report. The
+  camera fit did not change identity or train appearance.
 - Both 512×512 outputs were opened and visually inspected. They are blurred,
   flat palette probes with no trained texture or hair and cannot pass the
   photorealistic avatar objective.
@@ -54,20 +72,22 @@ result. No scenery dataset is part of the active work.
 
 ## Open issues
 
-- Extend the MetalSplat dynamic run to at least 60 seconds with changing
-  expression and head pose; record dropped frames, median/p95, and RSS.
+- Extend the MetalSplat dynamic run beyond jaw + root yaw to smiles, blinks,
+  asymmetric expression, gaze and wider head-yaw coverage; inspect close-up
+  motion video.
 - mpsplat misses 30 FPS by about 4.1× even with radius clipping disabled; do
   not use it as the real-time backend unless its rasterizer is improved.
 - Per-process GPU utilization and MPS device-memory peak are unavailable in
   the current renderer APIs; device-level telemetry remains unreported.
-- Calibrate the reference cameras from the saved GNM fit before appearance
-  optimization; guessed camera poses caused the poor held-out run above.
+- Audit the generated 9-view holdout split, region residuals, and lighting and
+  identity consistency before low-resolution appearance training.
 - Replace flat palette rendering with trained Gaussian appearance and verify
   likeness against the original views.
 - Add region-specific attachment and penetration checks, including frame
   orientations (the current render parity loop updates centers and scales;
   quaternion deformation is not yet applied in this loop).
-- Acquire and calibrate 8–12 consistent reference views before training.
+- The nine-view calibration gate passed, but the references are generated
+  candidates. Validate identity and lighting consistency before training.
 - Implement native GNM audio-driven control and validate actual rendered
   speech synchronization.
 - Render and inspect the final expression and head-rotation video after visual
@@ -111,3 +131,10 @@ the earlier estimate did not separately budget these new gates.
   benchmark for both renderers. Recorded parity numbers and visual limits;
   full-duration motion, 8–12-view calibration, audio control and anatomy gates
   remain open.
+
+- 2026-12-21: Ran official GLR V4 on nine generated candidate views, fitted a
+  shared-focal camera set against the existing GNM identity, and visually
+  checked front/profile overlays. The numeric camera gate passed 9/9. Ran the
+  full GNM PyTorch MPS path with changing jaw and root yaw for 60 seconds at
+  512×512; it delivered 124.65 FPS with zero frames above 33.33 ms. The probe
+  remains flat-color and does not establish final appearance or audio sync.

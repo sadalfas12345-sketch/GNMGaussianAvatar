@@ -1,0 +1,754 @@
+{
+  "method": "Official GLR 729-point-to-GNM vertex correspondence; shared neutral identity; OpenCV PnP-RANSAC camera extrinsics",
+  "host": "Apple M5",
+  "shared_identity_source": "assets/gnm_fit/fitted_parameters.npz",
+  "shared_focal_ratio_to_image_width": 2.2,
+  "candidate_focal_grid": [
+    {
+      "focal_ratio": 0.7,
+      "all_point_median_error_px": 4.89650158445673,
+      "all_point_p95_error_px": 60.35783802736655,
+      "inlier_points": 6561
+    },
+    {
+      "focal_ratio": 0.7999999999999999,
+      "all_point_median_error_px": 4.572630972830851,
+      "all_point_p95_error_px": 53.480991441225015,
+      "inlier_points": 6561
+    },
+    {
+      "focal_ratio": 0.8999999999999999,
+      "all_point_median_error_px": 4.321966206161993,
+      "all_point_p95_error_px": 44.78018056767296,
+      "inlier_points": 6561
+    },
+    {
+      "focal_ratio": 1.0,
+      "all_point_median_error_px": 4.099814968036104,
+      "all_point_p95_error_px": 39.339477820472354,
+      "inlier_points": 6561
+    },
+    {
+      "focal_ratio": 1.1,
+      "all_point_median_error_px": 3.912343559185691,
+      "all_point_p95_error_px": 36.6014816825326,
+      "inlier_points": 6561
+    },
+    {
+      "focal_ratio": 1.2,
+      "all_point_median_error_px": 3.8117390593011007,
+      "all_point_p95_error_px": 34.305696216446286,
+      "inlier_points": 6561
+    },
+    {
+      "focal_ratio": 1.3,
+      "all_point_median_error_px": 3.6798323641560167,
+      "all_point_p95_error_px": 32.65668611542419,
+      "inlier_points": 6561
+    },
+    {
+      "focal_ratio": 1.4,
+      "all_point_median_error_px": 3.5630701624637777,
+      "all_point_p95_error_px": 30.81148196687775,
+      "inlier_points": 6561
+    },
+    {
+      "focal_ratio": 1.5,
+      "all_point_median_error_px": 3.441195420895988,
+      "all_point_p95_error_px": 30.170006584697344,
+      "inlier_points": 6561
+    },
+    {
+      "focal_ratio": 1.6,
+      "all_point_median_error_px": 3.3608254781317517,
+      "all_point_p95_error_px": 29.36386181966431,
+      "inlier_points": 6561
+    },
+    {
+      "focal_ratio": 1.7,
+      "all_point_median_error_px": 3.276443153709835,
+      "all_point_p95_error_px": 27.458081012388774,
+      "inlier_points": 6561
+    },
+    {
+      "focal_ratio": 1.8,
+      "all_point_median_error_px": 3.157363809975718,
+      "all_point_p95_error_px": 26.588898421480582,
+      "inlier_points": 6561
+    },
+    {
+      "focal_ratio": 1.9000000000000001,
+      "all_point_median_error_px": 3.0700299286669517,
+      "all_point_p95_error_px": 25.615923587260912,
+      "inlier_points": 6561
+    },
+    {
+      "focal_ratio": 2.0,
+      "all_point_median_error_px": 3.058310459747703,
+      "all_point_p95_error_px": 25.10068892195932,
+      "inlier_points": 6561
+    },
+    {
+      "focal_ratio": 2.1,
+      "all_point_median_error_px": 2.990768474885388,
+      "all_point_p95_error_px": 24.605925892503876,
+      "inlier_points": 6561
+    },
+    {
+      "focal_ratio": 2.2,
+      "all_point_median_error_px": 2.970353617299188,
+      "all_point_p95_error_px": 23.798620977624,
+      "inlier_points": 6561
+    },
+    {
+      "focal_ratio": 2.3,
+      "all_point_median_error_px": 3.0197784881141847,
+      "all_point_p95_error_px": 22.521348273178585,
+      "inlier_points": 6561
+    },
+    {
+      "focal_ratio": 2.4000000000000004,
+      "all_point_median_error_px": 3.010954709698855,
+      "all_point_p95_error_px": 22.432169368031634,
+      "inlier_points": 6561
+    },
+    {
+      "focal_ratio": 2.5,
+      "all_point_median_error_px": 3.0156507916005437,
+      "all_point_p95_error_px": 22.02727487519653,
+      "inlier_points": 6561
+    }
+  ],
+  "reprojection_inlier_threshold_px": 8.0,
+  "predeclared_gate": {
+    "inlier_fraction_min": 0.6,
+    "median_inlier_px_max": 4.0,
+    "p95_inlier_px_max": 8.0
+  },
+  "pass_count": 9,
+  "view_count": 9,
+  "views": [
+    {
+      "view": "view_00.png",
+      "camera_matrix": [
+        [
+          891.0000000000001,
+          0.0,
+          202.5
+        ],
+        [
+          0.0,
+          891.0000000000001,
+          215.5
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "rotation_vector": [
+        -2.513765136012461,
+        0.05259852447011038,
+        1.8691090379157875
+      ],
+      "translation_vector": [
+        0.04398955725587579,
+        0.28336567578790245,
+        0.5640250465880624
+      ],
+      "inliers": 530,
+      "inlier_fraction": 0.7270233196159122,
+      "inlier_median_reprojection_error_px": 2.675139659509654,
+      "inlier_rmse_px": 3.273285348935227,
+      "inlier_p95_reprojection_error_px": 5.8758773398367214,
+      "all_points_median_reprojection_error_px": 3.504738811721015,
+      "regions": {
+        "upper_lip_region": {
+          "inlier_count": 42,
+          "median_px": 2.67768625778753,
+          "p95_px": 5.516397676199057
+        },
+        "lower_lip_region": {
+          "inlier_count": 48,
+          "median_px": 2.488895297703051,
+          "p95_px": 5.629510744899564
+        },
+        "left_orbital_region": {
+          "inlier_count": 60,
+          "median_px": 2.559890706721674,
+          "p95_px": 4.727081883351195
+        },
+        "right_orbital_region": {
+          "inlier_count": 57,
+          "median_px": 1.9388633003488895,
+          "p95_px": 5.189739376362909
+        },
+        "nose_region": {
+          "inlier_count": 52,
+          "median_px": 2.442931059646365,
+          "p95_px": 4.470373421513311
+        },
+        "chin_region": {
+          "inlier_count": 8,
+          "median_px": 2.557132954112152,
+          "p95_px": 5.6733504405913555
+        }
+      },
+      "overlay": "outputs/references/camera_fit/view_00_gnm_projection.png"
+    },
+    {
+      "view": "view_01.png",
+      "camera_matrix": [
+        [
+          891.0000000000001,
+          0.0,
+          202.5
+        ],
+        [
+          0.0,
+          891.0000000000001,
+          215.5
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "rotation_vector": [
+        -2.894320260884587,
+        0.015420812419838163,
+        1.1449574842482175
+      ],
+      "translation_vector": [
+        0.022230901041922775,
+        0.2797283828528592,
+        0.6357337650215631
+      ],
+      "inliers": 579,
+      "inlier_fraction": 0.7942386831275721,
+      "inlier_median_reprojection_error_px": 2.6533683921763442,
+      "inlier_rmse_px": 3.548506552905367,
+      "inlier_p95_reprojection_error_px": 6.628170827779148,
+      "all_points_median_reprojection_error_px": 3.2577058679701167,
+      "regions": {
+        "upper_lip_region": {
+          "inlier_count": 45,
+          "median_px": 2.33272875685472,
+          "p95_px": 4.211808999547998
+        },
+        "lower_lip_region": {
+          "inlier_count": 48,
+          "median_px": 2.4386422200873956,
+          "p95_px": 3.864187480687703
+        },
+        "left_orbital_region": {
+          "inlier_count": 60,
+          "median_px": 3.67679297919992,
+          "p95_px": 5.414820898111386
+        },
+        "right_orbital_region": {
+          "inlier_count": 56,
+          "median_px": 3.106458856319087,
+          "p95_px": 5.937353051605495
+        },
+        "nose_region": {
+          "inlier_count": 52,
+          "median_px": 2.3648485900458374,
+          "p95_px": 4.40141590349806
+        },
+        "chin_region": {
+          "inlier_count": 10,
+          "median_px": 2.505569658154232,
+          "p95_px": 4.176162572010733
+        }
+      },
+      "overlay": "outputs/references/camera_fit/view_01_gnm_projection.png"
+    },
+    {
+      "view": "view_02.png",
+      "camera_matrix": [
+        [
+          893.2,
+          0.0,
+          203.0
+        ],
+        [
+          0.0,
+          893.2,
+          215.5
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "rotation_vector": [
+        -3.0630113240051404,
+        0.010083626706369258,
+        -0.5509193673806153
+      ],
+      "translation_vector": [
+        -0.01365797064270866,
+        0.2790622138151473,
+        0.6512489674014347
+      ],
+      "inliers": 648,
+      "inlier_fraction": 0.8888888888888888,
+      "inlier_median_reprojection_error_px": 2.440828049083694,
+      "inlier_rmse_px": 3.233507113510084,
+      "inlier_p95_reprojection_error_px": 6.053951779670517,
+      "all_points_median_reprojection_error_px": 2.6542071539839815,
+      "regions": {
+        "upper_lip_region": {
+          "inlier_count": 45,
+          "median_px": 1.2982425821272898,
+          "p95_px": 3.0981485772753463
+        },
+        "lower_lip_region": {
+          "inlier_count": 48,
+          "median_px": 1.5255321064274603,
+          "p95_px": 2.4487217161648975
+        },
+        "left_orbital_region": {
+          "inlier_count": 60,
+          "median_px": 3.446304109391763,
+          "p95_px": 5.606234812507899
+        },
+        "right_orbital_region": {
+          "inlier_count": 60,
+          "median_px": 2.4004209707094257,
+          "p95_px": 4.055339124488096
+        },
+        "nose_region": {
+          "inlier_count": 51,
+          "median_px": 2.417877193090789,
+          "p95_px": 5.014654567868495
+        },
+        "chin_region": {
+          "inlier_count": 10,
+          "median_px": 1.7614841115665805,
+          "p95_px": 2.904987200186658
+        }
+      },
+      "overlay": "outputs/references/camera_fit/view_02_gnm_projection.png"
+    },
+    {
+      "view": "view_03.png",
+      "camera_matrix": [
+        [
+          891.0000000000001,
+          0.0,
+          202.5
+        ],
+        [
+          0.0,
+          891.0000000000001,
+          215.5
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "rotation_vector": [
+        -3.0724075546101006,
+        0.020219751592527948,
+        0.0038702743916919687
+      ],
+      "translation_vector": [
+        0.01048936658642184,
+        0.27434029097427926,
+        0.6494589562855105
+      ],
+      "inliers": 656,
+      "inlier_fraction": 0.8998628257887518,
+      "inlier_median_reprojection_error_px": 2.7223965658502873,
+      "inlier_rmse_px": 3.3898284665592646,
+      "inlier_p95_reprojection_error_px": 6.113986576591608,
+      "all_points_median_reprojection_error_px": 2.979674257119774,
+      "regions": {
+        "upper_lip_region": {
+          "inlier_count": 45,
+          "median_px": 1.6927413165375653,
+          "p95_px": 3.096254954630906
+        },
+        "lower_lip_region": {
+          "inlier_count": 48,
+          "median_px": 2.301114468016932,
+          "p95_px": 3.1949103101229186
+        },
+        "left_orbital_region": {
+          "inlier_count": 60,
+          "median_px": 4.150662821482256,
+          "p95_px": 5.6562168310315615
+        },
+        "right_orbital_region": {
+          "inlier_count": 60,
+          "median_px": 3.1742513014899028,
+          "p95_px": 4.784856160333245
+        },
+        "nose_region": {
+          "inlier_count": 52,
+          "median_px": 2.194621931895213,
+          "p95_px": 4.58752514545463
+        },
+        "chin_region": {
+          "inlier_count": 10,
+          "median_px": 2.236072651503972,
+          "p95_px": 2.8242009450220324
+        }
+      },
+      "overlay": "outputs/references/camera_fit/view_03_gnm_projection.png"
+    },
+    {
+      "view": "view_04.png",
+      "camera_matrix": [
+        [
+          891.0000000000001,
+          0.0,
+          202.5
+        ],
+        [
+          0.0,
+          891.0000000000001,
+          215.5
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "rotation_vector": [
+        -3.014261616903682,
+        -0.007593993834410701,
+        -0.7278593903460031
+      ],
+      "translation_vector": [
+        -0.014955358440741761,
+        0.2768565901044108,
+        0.6486116149965091
+      ],
+      "inliers": 639,
+      "inlier_fraction": 0.8765432098765432,
+      "inlier_median_reprojection_error_px": 2.5050729062966717,
+      "inlier_rmse_px": 3.1866499524141054,
+      "inlier_p95_reprojection_error_px": 5.886062064882461,
+      "all_points_median_reprojection_error_px": 2.790652280185428,
+      "regions": {
+        "upper_lip_region": {
+          "inlier_count": 45,
+          "median_px": 1.8267120221260693,
+          "p95_px": 3.500409954374363
+        },
+        "lower_lip_region": {
+          "inlier_count": 48,
+          "median_px": 1.7172771179901138,
+          "p95_px": 2.863758851870975
+        },
+        "left_orbital_region": {
+          "inlier_count": 60,
+          "median_px": 3.4523475351468607,
+          "p95_px": 5.205367633915142
+        },
+        "right_orbital_region": {
+          "inlier_count": 60,
+          "median_px": 2.586187303176516,
+          "p95_px": 4.308228302831104
+        },
+        "nose_region": {
+          "inlier_count": 52,
+          "median_px": 2.816154680297678,
+          "p95_px": 5.079637314135767
+        },
+        "chin_region": {
+          "inlier_count": 10,
+          "median_px": 2.1525776790212925,
+          "p95_px": 3.269521125588444
+        }
+      },
+      "overlay": "outputs/references/camera_fit/view_04_gnm_projection.png"
+    },
+    {
+      "view": "view_05.png",
+      "camera_matrix": [
+        [
+          893.2,
+          0.0,
+          203.0
+        ],
+        [
+          0.0,
+          893.2,
+          215.5
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "rotation_vector": [
+        -2.951521399977977,
+        0.019275916585077144,
+        -0.9418682965908522
+      ],
+      "translation_vector": [
+        -0.009472231959919614,
+        0.2769739267048063,
+        0.6606156419579241
+      ],
+      "inliers": 634,
+      "inlier_fraction": 0.869684499314129,
+      "inlier_median_reprojection_error_px": 2.4404765953325835,
+      "inlier_rmse_px": 3.3084246587938186,
+      "inlier_p95_reprojection_error_px": 6.312324448868303,
+      "all_points_median_reprojection_error_px": 2.685851798490054,
+      "regions": {
+        "upper_lip_region": {
+          "inlier_count": 45,
+          "median_px": 2.1735864405935246,
+          "p95_px": 3.768438276960637
+        },
+        "lower_lip_region": {
+          "inlier_count": 48,
+          "median_px": 1.86143743905841,
+          "p95_px": 2.805555358332151
+        },
+        "left_orbital_region": {
+          "inlier_count": 60,
+          "median_px": 2.6672887480789274,
+          "p95_px": 4.853792759980293
+        },
+        "right_orbital_region": {
+          "inlier_count": 60,
+          "median_px": 2.47070582014889,
+          "p95_px": 4.000879656433275
+        },
+        "nose_region": {
+          "inlier_count": 42,
+          "median_px": 2.60732575860259,
+          "p95_px": 4.114839312656594
+        },
+        "chin_region": {
+          "inlier_count": 10,
+          "median_px": 2.386993490476665,
+          "p95_px": 3.4768643096350655
+        }
+      },
+      "overlay": "outputs/references/camera_fit/view_05_gnm_projection.png"
+    },
+    {
+      "view": "view_06.png",
+      "camera_matrix": [
+        [
+          891.0000000000001,
+          0.0,
+          202.5
+        ],
+        [
+          0.0,
+          891.0000000000001,
+          215.5
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "rotation_vector": [
+        2.4770514527338197,
+        0.06593734241590536,
+        1.921778428132727
+      ],
+      "translation_vector": [
+        -0.030096772350027095,
+        0.2854908976619143,
+        0.5558867510947074
+      ],
+      "inliers": 541,
+      "inlier_fraction": 0.7421124828532236,
+      "inlier_median_reprojection_error_px": 2.728128300568908,
+      "inlier_rmse_px": 3.347109160744485,
+      "inlier_p95_reprojection_error_px": 5.839526954672543,
+      "all_points_median_reprojection_error_px": 3.5847976969013127,
+      "regions": {
+        "upper_lip_region": {
+          "inlier_count": 44,
+          "median_px": 2.405804322308148,
+          "p95_px": 6.742255291638646
+        },
+        "lower_lip_region": {
+          "inlier_count": 48,
+          "median_px": 2.2723256764614455,
+          "p95_px": 5.830083262566261
+        },
+        "left_orbital_region": {
+          "inlier_count": 60,
+          "median_px": 2.965457544280964,
+          "p95_px": 4.932969532194182
+        },
+        "right_orbital_region": {
+          "inlier_count": 60,
+          "median_px": 2.1086106889252436,
+          "p95_px": 4.0238102427425035
+        },
+        "nose_region": {
+          "inlier_count": 52,
+          "median_px": 2.3284760794147625,
+          "p95_px": 4.2992936764015806
+        },
+        "chin_region": {
+          "inlier_count": 8,
+          "median_px": 2.5264995942613226,
+          "p95_px": 5.969704871044727
+        }
+      },
+      "overlay": "outputs/references/camera_fit/view_06_gnm_projection.png"
+    },
+    {
+      "view": "view_07.png",
+      "camera_matrix": [
+        [
+          891.0000000000001,
+          0.0,
+          202.5
+        ],
+        [
+          0.0,
+          891.0000000000001,
+          215.5
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "rotation_vector": [
+        -3.0537479458352466,
+        0.03611835552713786,
+        0.35788897735716857
+      ],
+      "translation_vector": [
+        0.017506076144788853,
+        0.27692131103350487,
+        0.6394363005698515
+      ],
+      "inliers": 636,
+      "inlier_fraction": 0.8724279835390947,
+      "inlier_median_reprojection_error_px": 2.778480640923098,
+      "inlier_rmse_px": 3.290386963974977,
+      "inlier_p95_reprojection_error_px": 5.622075658468807,
+      "all_points_median_reprojection_error_px": 3.079012420751362,
+      "regions": {
+        "upper_lip_region": {
+          "inlier_count": 45,
+          "median_px": 2.0356483397764027,
+          "p95_px": 3.732273000354767
+        },
+        "lower_lip_region": {
+          "inlier_count": 48,
+          "median_px": 2.402654517236808,
+          "p95_px": 3.1371623001134297
+        },
+        "left_orbital_region": {
+          "inlier_count": 60,
+          "median_px": 3.5113595043712666,
+          "p95_px": 5.344812596353802
+        },
+        "right_orbital_region": {
+          "inlier_count": 60,
+          "median_px": 3.484998936648793,
+          "p95_px": 5.396496667000014
+        },
+        "nose_region": {
+          "inlier_count": 52,
+          "median_px": 1.736546924507551,
+          "p95_px": 3.9206634650474816
+        },
+        "chin_region": {
+          "inlier_count": 10,
+          "median_px": 2.0491131934182274,
+          "p95_px": 2.5587592100418863
+        }
+      },
+      "overlay": "outputs/references/camera_fit/view_07_gnm_projection.png"
+    },
+    {
+      "view": "view_08.png",
+      "camera_matrix": [
+        [
+          893.2,
+          0.0,
+          203.0
+        ],
+        [
+          0.0,
+          893.2,
+          215.5
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "rotation_vector": [
+        -3.0350582360903293,
+        0.00861330614633197,
+        -0.6862223548769808
+      ],
+      "translation_vector": [
+        -0.011240920242358201,
+        0.2811135644354404,
+        0.6334960118285078
+      ],
+      "inliers": 644,
+      "inlier_fraction": 0.8834019204389575,
+      "inlier_median_reprojection_error_px": 2.5132689632450287,
+      "inlier_rmse_px": 3.30612028967854,
+      "inlier_p95_reprojection_error_px": 5.942207564704774,
+      "all_points_median_reprojection_error_px": 2.735003975844825,
+      "regions": {
+        "upper_lip_region": {
+          "inlier_count": 45,
+          "median_px": 1.8636093994205223,
+          "p95_px": 3.6901796364686037
+        },
+        "lower_lip_region": {
+          "inlier_count": 48,
+          "median_px": 1.5029872480380988,
+          "p95_px": 2.833317493684
+        },
+        "left_orbital_region": {
+          "inlier_count": 60,
+          "median_px": 3.4448138112586175,
+          "p95_px": 5.572665957236504
+        },
+        "right_orbital_region": {
+          "inlier_count": 60,
+          "median_px": 2.6608352174855625,
+          "p95_px": 4.216926068263327
+        },
+        "nose_region": {
+          "inlier_count": 52,
+          "median_px": 2.530623459166542,
+          "p95_px": 4.893828862674181
+        },
+        "chin_region": {
+          "inlier_count": 10,
+          "median_px": 2.0525444680226874,
+          "p95_px": 3.7097995421556913
+        }
+      },
+      "overlay": "outputs/references/camera_fit/view_08_gnm_projection.png"
+    }
+  ],
+  "visual_review": "Inspected front and both profile projection overlays. Visible central facial correspondences align; GLR points on hair/scalp are less reliable and appear among PnP outliers. The inlier gate does not establish photorealism or full-identity quality."
+}

@@ -10,11 +10,14 @@
         "image sharpness and occlusion audit"
       ],
       "score": null,
-      "status": "not_scored",
+      "status": "nine candidate views generated from the existing three-view source; GLR detected 9/9; identity/lighting review and holdout audit remain partial",
       "evidence": [
         "assets/references/00_front.png",
         "assets/references/01_three_quarter.png",
-        "assets/references/02_profile.png"
+        "assets/references/02_profile.png",
+        "assets/references/expanded/nine_view_source.png",
+        "assets/references/expanded/metadata.json",
+        "outputs/references/expanded/landmark_report.json"
       ]
     },
     "tripo_reconstruction": {
@@ -45,10 +48,11 @@
         "fixed attachment retention under deformation"
       ],
       "score": null,
-      "status": "partial_numerical_attachment_check; regional surface distance pending",
+      "status": "shared-identity camera calibration passed numeric PnP gate on 9/9 candidate views; regional Gaussian deformation correspondence remains unscored",
       "evidence": [
         "benchmarks/m5_gnm_attachment.json",
-        "outputs/metal_head/expression_pose_grid.png"
+        "outputs/metal_head/expression_pose_grid.png",
+        "outputs/references/camera_fit/camera_calibration_report.json"
       ]
     },
     "deformation_transfer": {
@@ -58,9 +62,11 @@
         "detachment and penetration counts"
       ],
       "score": null,
-      "status": "partial; no signed-distance penetration evaluation",
+      "status": "full official GNM PyTorch MPS output matches NumPy across neutral, smile, jaw, blink, asymmetric and yaw; regional attachment/penetration quality remains unscored",
       "evidence": [
-        "outputs/metal_head/expression_pose_grid.png"
+        "outputs/metal_head/expression_pose_grid.png",
+        "benchmarks/gnm_expression_mps.json",
+        "outputs/backend_512/gnm_mps/metalsplat_report.json"
       ]
     },
     "appearance_preservation": {
@@ -81,10 +87,12 @@
         "steady-state playback fps"
       ],
       "score": null,
-      "status": "still-state checks only; video pending",
+      "status": "60-second jaw plus root-yaw loop meets 30 FPS on the colored probe; no audio, full expression coverage or photorealism",
       "evidence": [
         "outputs/metal_head/expression_pose_grid.png",
-        "outputs/metal_head/render_report.json"
+        "outputs/metal_head/render_report.json",
+        "outputs/backend_512/gnm_mps/metalsplat_report.json",
+        "outputs/backend_512/gnm_mps/metalsplat_mps_dynamic.png"
       ]
     },
     "final_video": {
@@ -159,5 +167,50 @@
       "GPU utilization and device memory peak are not exposed by the measured APIs",
       "dynamic benchmark updates Gaussian centers and scales; orientation transfer is not rendered in this loop"
     ]
+  },
+  "reference_and_camera_evidence": {
+    "candidate_views": 9,
+    "official_glr": "GNM V4 vit_large; LiteRT GPU Metal registered; 9/9 detected; 729 landmarks each",
+    "glr_per_image_detection_inference_seconds_min": 2.741192,
+    "glr_per_image_detection_inference_seconds_max": 4.338116,
+    "glr_peak_process_rss_bytes": 3513090048,
+    "camera_fit": "shared GNM identity, shared focal scale, independent PnP extrinsics",
+    "camera_gate": {
+      "inlier_fraction_min": 0.6,
+      "median_inlier_reprojection_px_max": 4.0,
+      "p95_inlier_reprojection_px_max": 8.0
+    },
+    "camera_gate_pass_count": 9,
+    "camera_report": "outputs/references/camera_fit/camera_calibration_report.json",
+    "scores": null,
+    "score_note": "No 0-100 quality score assigned; candidate-image identity and lighting consistency still need an independent holdout audit."
+  },
+  "gnm_mps_benchmark": {
+    "execution": "Official GNM PyTorch full identity/expression/root-yaw path on PyTorch MPS. GPU use inferred from successful MPS operation and synchronized output; MPS utilization percentage unavailable.",
+    "states": [
+      "neutral",
+      "smile",
+      "jaw_open",
+      "blink",
+      "asymmetric",
+      "head_yaw"
+    ],
+    "maximum_vertex_error_m": 4.470348358154297e-08,
+    "gnm_mps_aggregate_p50_ms": 3.741728500017416,
+    "process_peak_rss_bytes": 1629585408,
+    "report": "benchmarks/gnm_expression_mps.json"
+  },
+  "sustained_m5_512_benchmark": {
+    "backend": "MetalSplat with GNM PyTorch MPS and MPS Gaussian attachment updates",
+    "duration_seconds": 59.96132710200163,
+    "frames": 7474,
+    "delivered_fps": 124.6470076835658,
+    "frame_latency_p50_ms": 7.180791500104533,
+    "frame_latency_p95_ms": 12.424806349963545,
+    "frames_over_33_33ms": 0,
+    "gnm_and_attachment_p50_ms": 12.298000000555476,
+    "peak_process_rss_bytes": 1659338752,
+    "visual_status": "flat-color diagnostic; fails photoreal appearance goal",
+    "report": "outputs/backend_512/gnm_mps/metalsplat_report.json"
   }
 }

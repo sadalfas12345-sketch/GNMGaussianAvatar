@@ -1,0 +1,138 @@
+{
+  "model": "official GNM GLR V4 LandmarkModelPreset.VIT_LARGE",
+  "host": "Apple M5",
+  "runtime_device": "LiteRT GPU Metal accelerator registered in runtime logs",
+  "model_load_and_detector_init_seconds": 0.2711846249994778,
+  "view_count": 9,
+  "detected_view_count": 9,
+  "peak_process_rss_bytes": 3513090048,
+  "camera_calibration": "not performed by GLR; 2D landmarks are saved as input to shared-identity camera fitting",
+  "views": [
+    {
+      "file": "assets/references/expanded/view_00.png",
+      "detected": true,
+      "landmark_count": 729,
+      "detection_and_inference_seconds": 4.338115624999773,
+      "landmark_bounds_pixels": {
+        "x_min": 31.04705047607422,
+        "x_max": 355.5307922363281,
+        "y_min": 37.8226203918457,
+        "y_max": 507.921875
+      },
+      "overlay": "outputs/references/expanded/view_00_landmarks.png",
+      "coordinates": "outputs/references/expanded/view_00_landmarks.npy"
+    },
+    {
+      "file": "assets/references/expanded/view_01.png",
+      "detected": true,
+      "landmark_count": 729,
+      "detection_and_inference_seconds": 3.2255135830000654,
+      "landmark_bounds_pixels": {
+        "x_min": 63.14013671875,
+        "x_max": 339.3955078125,
+        "y_min": 38.35683822631836,
+        "y_max": 492.6585388183594
+      },
+      "overlay": "outputs/references/expanded/view_01_landmarks.png",
+      "coordinates": "outputs/references/expanded/view_01_landmarks.npy"
+    },
+    {
+      "file": "assets/references/expanded/view_02.png",
+      "detected": true,
+      "landmark_count": 729,
+      "detection_and_inference_seconds": 3.8465972909998527,
+      "landmark_bounds_pixels": {
+        "x_min": 62.9190673828125,
+        "x_max": 311.503662109375,
+        "y_min": 35.734004974365234,
+        "y_max": 493.3515319824219
+      },
+      "overlay": "outputs/references/expanded/view_02_landmarks.png",
+      "coordinates": "outputs/references/expanded/view_02_landmarks.npy"
+    },
+    {
+      "file": "assets/references/expanded/view_03.png",
+      "detected": true,
+      "landmark_count": 729,
+      "detection_and_inference_seconds": 3.6823228330003985,
+      "landmark_bounds_pixels": {
+        "x_min": 88.83883666992188,
+        "x_max": 341.05133056640625,
+        "y_min": 26.639694213867188,
+        "y_max": 497.6637878417969
+      },
+      "overlay": "outputs/references/expanded/view_03_landmarks.png",
+      "coordinates": "outputs/references/expanded/view_03_landmarks.npy"
+    },
+    {
+      "file": "assets/references/expanded/view_04.png",
+      "detected": true,
+      "landmark_count": 729,
+      "detection_and_inference_seconds": 3.6795517499995185,
+      "landmark_bounds_pixels": {
+        "x_min": 66.97744750976562,
+        "x_max": 328.53228759765625,
+        "y_min": 33.598384857177734,
+        "y_max": 485.91461181640625
+      },
+      "overlay": "outputs/references/expanded/view_04_landmarks.png",
+      "coordinates": "outputs/references/expanded/view_04_landmarks.npy"
+    },
+    {
+      "file": "assets/references/expanded/view_05.png",
+      "detected": true,
+      "landmark_count": 729,
+      "detection_and_inference_seconds": 2.74119200000041,
+      "landmark_bounds_pixels": {
+        "x_min": 78.71678161621094,
+        "x_max": 341.08502197265625,
+        "y_min": 36.12788772583008,
+        "y_max": 481.1705322265625
+      },
+      "overlay": "outputs/references/expanded/view_05_landmarks.png",
+      "coordinates": "outputs/references/expanded/view_05_landmarks.npy"
+    },
+    {
+      "file": "assets/references/expanded/view_06.png",
+      "detected": true,
+      "landmark_count": 729,
+      "detection_and_inference_seconds": 3.652130415999636,
+      "landmark_bounds_pixels": {
+        "x_min": 73.38597869873047,
+        "x_max": 398.5107421875,
+        "y_min": 39.98676681518555,
+        "y_max": 513.6763916015625
+      },
+      "overlay": "outputs/references/expanded/view_06_landmarks.png",
+      "coordinates": "outputs/references/expanded/view_06_landmarks.npy"
+    },
+    {
+      "file": "assets/references/expanded/view_07.png",
+      "detected": true,
+      "landmark_count": 729,
+      "detection_and_inference_seconds": 3.648425166999914,
+      "landmark_bounds_pixels": {
+        "x_min": 91.05392456054688,
+        "x_max": 341.9640197753906,
+        "y_min": 28.374393463134766,
+        "y_max": 502.0698547363281
+      },
+      "overlay": "outputs/references/expanded/view_07_landmarks.png",
+      "coordinates": "outputs/references/expanded/view_07_landmarks.npy"
+    },
+    {
+      "file": "assets/references/expanded/view_08.png",
+      "detected": true,
+      "landmark_count": 729,
+      "detection_and_inference_seconds": 3.6516721669995604,
+      "landmark_bounds_pixels": {
+        "x_min": 64.57646179199219,
+        "x_max": 329.30487060546875,
+        "y_min": 34.49391174316406,
+        "y_max": 503.1033935546875
+      },
+      "overlay": "outputs/references/expanded/view_08_landmarks.png",
+      "coordinates": "outputs/references/expanded/view_08_landmarks.npy"
+    }
+  ]
+}

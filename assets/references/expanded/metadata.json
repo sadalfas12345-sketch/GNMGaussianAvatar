@@ -1,0 +1,79 @@
+{
+  "count": 9,
+  "status": "generated candidate views; identity consistency and camera poses not yet validated",
+  "generation": "ImageGen from the existing three-view reference sheet",
+  "views": [
+    {
+      "file": "assets/references/expanded/view_00.png",
+      "grid_row": 0,
+      "grid_column": 0,
+      "identity_source": "GNMGaussianAvatar/assets/references/multiview_reference.png",
+      "yaw_degrees": null,
+      "camera_calibrated": false
+    },
+    {
+      "file": "assets/references/expanded/view_01.png",
+      "grid_row": 0,
+      "grid_column": 1,
+      "identity_source": "GNMGaussianAvatar/assets/references/multiview_reference.png",
+      "yaw_degrees": null,
+      "camera_calibrated": false
+    },
+    {
+      "file": "assets/references/expanded/view_02.png",
+      "grid_row": 0,
+      "grid_column": 2,
+      "identity_source": "GNMGaussianAvatar/assets/references/multiview_reference.png",
+      "yaw_degrees": null,
+      "camera_calibrated": false
+    },
+    {
+      "file": "assets/references/expanded/view_03.png",
+      "grid_row": 1,
+      "grid_column": 0,
+      "identity_source": "GNMGaussianAvatar/assets/references/multiview_reference.png",
+      "yaw_degrees": null,
+      "camera_calibrated": false
+    },
+    {
+      "file": "assets/references/expanded/view_04.png",
+      "grid_row": 1,
+      "grid_column": 1,
+      "identity_source": "GNMGaussianAvatar/assets/references/multiview_reference.png",
+      "yaw_degrees": null,
+      "camera_calibrated": false
+    },
+    {
+      "file": "assets/references/expanded/view_05.png",
+      "grid_row": 1,
+      "grid_column": 2,
+      "identity_source": "GNMGaussianAvatar/assets/references/multiview_reference.png",
+      "yaw_degrees": null,
+      "camera_calibrated": false
+    },
+    {
+      "file": "assets/references/expanded/view_06.png",
+      "grid_row": 2,
+      "grid_column": 0,
+      "identity_source": "GNMGaussianAvatar/assets/references/multiview_reference.png",
+      "yaw_degrees": null,
+      "camera_calibrated": false
+    },
+    {
+      "file": "assets/references/expanded/view_07.png",
+      "grid_row": 2,
+      "grid_column": 1,
+      "identity_source": "GNMGaussianAvatar/assets/references/multiview_reference.png",
+      "yaw_degrees": null,
+      "camera_calibrated": false
+    },
+    {
+      "file": "assets/references/expanded/view_08.png",
+      "grid_row": 2,
+      "grid_column": 2,
+      "identity_source": "GNMGaussianAvatar/assets/references/multiview_reference.png",
+      "yaw_degrees": null,
+      "camera_calibrated": false
+    }
+  ]
+}

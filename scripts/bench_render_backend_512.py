@@ -22,6 +22,9 @@ def main():
     ap.add_argument("--frames", type=int, default=120)
     ap.add_argument("--radius-clip", type=float, default=0.0)
     ap.add_argument("--tile-size", type=int, default=16)
+    ap.add_argument("--gnm-device", choices=["numpy", "mps"], default="numpy")
+    ap.add_argument("--dynamic-seconds", type=float, default=0.0,
+                    help="Run dynamic GNM expression and head-yaw loop for this wall duration")
     ap.add_argument("--out", type=Path, default=Path("outputs/backend_512"))
     a = ap.parse_args()
     if not torch.backends.mps.is_available():
@@ -42,6 +45,28 @@ def main():
     zero_expr = np.zeros(gnm.expression_dim, np.float32)
     zero_pose = np.zeros((gnm.num_joints, 3), np.float32)
     neutral = np.asarray(gnm(identity, zero_expr, zero_pose, np.zeros(3, np.float32)), np.float32)
+    gnm_torch = None
+    identity_mps = zero_pose_mps = translation_mps = None
+    if a.gnm_device == "mps":
+        from gnm.shape import gnm_pytorch
+        gnm_torch = gnm_pytorch.GNM.from_gnm(gnm).to("mps")
+        torch.set_default_device("mps")
+        identity_mps = torch.as_tensor(identity[None], dtype=torch.float32, device="mps")
+        zero_pose_mps = torch.as_tensor(zero_pose[None], dtype=torch.float32, device="mps")
+        translation_mps = torch.zeros((1, 3), dtype=torch.float32, device="mps")
+
+    def evaluate_gnm(expression, yaw=0.0):
+        if gnm_torch is None:
+            pose = zero_pose.copy()
+            pose[0, 1] = np.float32(yaw)
+            vertices = np.asarray(gnm(identity, expression, pose, np.zeros(3, np.float32)), np.float32)
+            return torch.as_tensor(vertices, dtype=torch.float32, device="mps")
+        expression_t = torch.as_tensor(expression[None], dtype=torch.float32, device="mps")
+        pose_t = zero_pose_mps.clone()
+        pose_t[0, 0, 1] = float(yaw)
+        with torch.no_grad():
+            vertices = gnm_torch(identity_mps, expression_t, pose_t, translation_mps)[0]
+        return vertices
     attachment = GaussianAttachment.bind(
         neutral, gnm.triangles, binding_data["triangle_ids"], binding_data["barycentric"],
         scales=binding_data["scales"],
@@ -113,10 +138,10 @@ def main():
     deformed_states = []
     for _ in range(20):
         st = time.perf_counter()
-        deformed = np.asarray(gnm(identity, jaw_expr, zero_pose, np.zeros(3, np.float32)), np.float32)
+        deformed_t = evaluate_gnm(jaw_expr)
+        torch.mps.synchronize()
         gnm_times.append(time.perf_counter() - st)
         st = time.perf_counter()
-        deformed_t = torch.as_tensor(deformed, dtype=torch.float32, device="mps")
         attachment.evaluate(deformed_t, faces)
         torch.mps.synchronize()
         attach_times.append(time.perf_counter() - st)
@@ -125,14 +150,16 @@ def main():
 
     # End-to-end dynamic path: change jaw amplitude, evaluate native GNM,
     # update attached splats, and render each frame at 512 square.
-    dynamic_count = min(a.frames, 120)
+    dynamic_count = min(a.frames, 120) if a.dynamic_seconds <= 0 else 0
     dynamic_ms = []
-    for i in range(dynamic_count):
+    dynamic_start = time.perf_counter()
+    i = 0
+    while (i < dynamic_count) if a.dynamic_seconds <= 0 else (time.perf_counter() - dynamic_start < a.dynamic_seconds):
         amp = 0.2 + 0.75 * (0.5 + 0.5 * np.sin(2 * np.pi * i / 48))
+        yaw = 0.28 * np.sin(2 * np.pi * i / 90)
         st = time.perf_counter()
         frame_expr = jaw_expr * np.float32(amp)
-        deformed = np.asarray(gnm(identity, frame_expr, zero_pose, np.zeros(3, np.float32)), np.float32)
-        deformed_t = torch.as_tensor(deformed, dtype=torch.float32, device="mps")
+        deformed_t = evaluate_gnm(frame_expr, yaw)
         dyn_means, dyn_rotations, dyn_scales = attachment.evaluate(deformed_t, faces)
         if a.backend == "metalsplat":
             with torch.no_grad():
@@ -149,26 +176,33 @@ def main():
             image_dyn = rgb_dyn[0]
         torch.mps.synchronize()
         dynamic_ms.append((time.perf_counter() - st) * 1000)
+        i += 1
+    dynamic_count = len(dynamic_ms)
     dynamic_seconds = sum(dynamic_ms) / 1000
     report = {
         "backend": a.backend,
         "backend_version": str(backend_version),
         "host": "Apple M5",
         "device": "PyTorch MPS / Apple Metal",
+        "gnm_evaluation_device": "PyTorch MPS" if a.gnm_device == "mps" else "NumPy CPU (mesh transferred to MPS)",
         "resolution": [N, N],
         "gaussian_count": int(len(means)),
         "radius_clip_pixels": a.radius_clip,
         "tile_size": a.tile_size,
         "render": {"first_completed_frame_seconds_including_shader_warmup": first_render_seconds, "steady_frames": a.frames, "steady_render_seconds": render_seconds, "fps": a.frames / render_seconds},
-        "deformation": {"gnm_numpy_mesh_eval_p50_ms": float(np.median(gnm_times) * 1000), "mps_attachment_update_p50_ms": float(np.median(attach_times) * 1000), "combined_p50_ms": float(np.median(combined_times) * 1000), "samples": len(gnm_times)},
-        "dynamic_end_to_end": {"frames": dynamic_count, "seconds": dynamic_seconds, "delivered_fps": dynamic_count / dynamic_seconds, "frame_latency_p50_ms": float(np.percentile(dynamic_ms, 50)), "frame_latency_p95_ms": float(np.percentile(dynamic_ms, 95)), "expression": "varying native GNM jaw-drop amplitude; fixed head pose; render included"},
+        "deformation": {"gnm_mesh_eval_p50_ms": float(np.median(gnm_times) * 1000), "mps_attachment_update_p50_ms": float(np.median(attach_times) * 1000), "combined_p50_ms": float(np.median(combined_times) * 1000), "samples": len(gnm_times)},
+        "dynamic_end_to_end": {"frames": dynamic_count, "seconds": dynamic_seconds, "delivered_fps": dynamic_count / dynamic_seconds, "frame_latency_p50_ms": float(np.percentile(dynamic_ms, 50)), "frame_latency_p95_ms": float(np.percentile(dynamic_ms, 95)), "frames_over_33_33ms": int(np.sum(np.asarray(dynamic_ms) > (1000 / 30))), "expression": "varying native GNM jaw-drop amplitude and root head yaw; render included"},
         "peak_process_rss_bytes": peak_rss_bytes(),
         "gpu_utilization": "not exposed per process by the backend; not sampled",
         "gpu_memory_peak": "not exposed by the backend; process peak RSS is reported separately",
         "visual_artifact": f"{a.out / (a.backend + '.png')}",
+        "dynamic_visual_artifact": f"{a.out / (a.backend + '_' + a.gnm_device + '_dynamic.png')}",
         "visual_quality_note": "Flat palette geometry probe; not a photorealistic quality test. Cross-backend PSNR/SSIM and visual review are separate.",
     }
     (a.out / f"{a.backend}_report.json").write_text(json.dumps(report, indent=2) + "\n")
+    Image.fromarray((image_dyn.detach().clamp(0, 1).cpu().numpy() * 255).astype(np.uint8)).save(
+        a.out / f"{a.backend}_{a.gnm_device}_dynamic.png"
+    )
     print(json.dumps(report, indent=2))
 
 if __name__ == "__main__":

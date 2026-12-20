@@ -1,0 +1,41 @@
+{
+  "backend": "metalsplat",
+  "backend_version": "0.2.0",
+  "host": "Apple M5",
+  "device": "PyTorch MPS / Apple Metal",
+  "gnm_evaluation_device": "PyTorch MPS",
+  "resolution": [
+    512,
+    512
+  ],
+  "gaussian_count": 26701,
+  "radius_clip_pixels": 0.0,
+  "tile_size": 16,
+  "render": {
+    "first_completed_frame_seconds_including_shader_warmup": 0.01136220799980947,
+    "steady_frames": 30,
+    "steady_render_seconds": 0.13166016600007424,
+    "fps": 227.85935117219194
+  },
+  "deformation": {
+    "gnm_mesh_eval_p50_ms": 7.145062500057975,
+    "mps_attachment_update_p50_ms": 5.1854375005859765,
+    "combined_p50_ms": 12.298000000555476,
+    "samples": 20
+  },
+  "dynamic_end_to_end": {
+    "frames": 7474,
+    "seconds": 59.96132710200163,
+    "delivered_fps": 124.6470076835658,
+    "frame_latency_p50_ms": 7.180791500104533,
+    "frame_latency_p95_ms": 12.424806349963545,
+    "frames_over_33_33ms": 0,
+    "expression": "varying native GNM jaw-drop amplitude and root head yaw; render included"
+  },
+  "peak_process_rss_bytes": 1659338752,
+  "gpu_utilization": "not exposed per process by the backend; not sampled",
+  "gpu_memory_peak": "not exposed by the backend; process peak RSS is reported separately",
+  "visual_artifact": "outputs/backend_512/gnm_mps/metalsplat.png",
+  "dynamic_visual_artifact": "outputs/backend_512/gnm_mps/metalsplat_mps_dynamic.png",
+  "visual_quality_note": "Flat palette geometry probe; not a photorealistic quality test. Cross-backend PSNR/SSIM and visual review are separate."
+}

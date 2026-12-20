@@ -1,0 +1,63 @@
+{
+  "host": "Apple M5 16 GB",
+  "model": "GNM Head V4",
+  "execution": "official GNM PyTorch full identity/expression/pose path on MPS; default tensor device set to MPS for GNM helper constants",
+  "identity_dim": 253,
+  "expression_dim": 383,
+  "states": {
+    "neutral": {
+      "max_vertex_error_m": 2.9802322387695312e-08,
+      "mean_vertex_error_m": 1.1498944019194823e-09,
+      "numpy_cpu_p50_ms": 2.1618124999349675,
+      "numpy_cpu_p95_ms": 2.355412800011436,
+      "torch_mps_p50_ms": 3.6214999997810082,
+      "torch_mps_p95_ms": 3.9749104497332155
+    },
+    "smile": {
+      "max_vertex_error_m": 2.9802322387695312e-08,
+      "mean_vertex_error_m": 1.2667231708007876e-09,
+      "numpy_cpu_p50_ms": 2.151187499976004,
+      "numpy_cpu_p95_ms": 2.3744416502722743,
+      "torch_mps_p50_ms": 3.556083500143359,
+      "torch_mps_p95_ms": 3.896526750099838
+    },
+    "jaw_open": {
+      "max_vertex_error_m": 2.9802322387695312e-08,
+      "mean_vertex_error_m": 1.3614466221056887e-09,
+      "numpy_cpu_p50_ms": 2.165166499935367,
+      "numpy_cpu_p95_ms": 2.3600166501864805,
+      "torch_mps_p50_ms": 3.5596664999957284,
+      "torch_mps_p95_ms": 3.8781496997444265
+    },
+    "blink": {
+      "max_vertex_error_m": 2.9802322387695312e-08,
+      "mean_vertex_error_m": 1.170505359304741e-09,
+      "numpy_cpu_p50_ms": 2.3091665000265493,
+      "numpy_cpu_p95_ms": 2.673479800023415,
+      "torch_mps_p50_ms": 3.7780205000217393,
+      "torch_mps_p95_ms": 5.350316699900758
+    },
+    "asymmetric": {
+      "max_vertex_error_m": 4.470348358154297e-08,
+      "mean_vertex_error_m": 1.3715436564254446e-09,
+      "numpy_cpu_p50_ms": 2.3395620000883355,
+      "numpy_cpu_p95_ms": 2.612547249918862,
+      "torch_mps_p50_ms": 5.063625000047978,
+      "torch_mps_p95_ms": 5.755493749961715
+    },
+    "head_yaw": {
+      "max_vertex_error_m": 2.9802322387695312e-08,
+      "mean_vertex_error_m": 1.8581168825804184e-09,
+      "numpy_cpu_p50_ms": 2.460832999986451,
+      "numpy_cpu_p95_ms": 3.7662496500161065,
+      "torch_mps_p50_ms": 5.124229500097499,
+      "torch_mps_p95_ms": 7.96008365000489
+    }
+  },
+  "aggregate_p50_ms": {
+    "numpy_cpu": 2.262707999761915,
+    "torch_mps": 3.741728500017416
+  },
+  "peak_process_rss_bytes": 1629585408,
+  "limitation": "This is a microbenchmark with preloaded parameter tensors; controller, camera projection and rendering are excluded."
+}

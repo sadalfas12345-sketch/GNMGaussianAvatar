@@ -83,6 +83,24 @@ baseline is 456.5 / 7.67 static FPS and 141.8 / 7.26 dynamic FPS for
 MetalSplat / mpsplat respectively. It does not meet the 60-second changing
 expression plus head-pose gate.
 
+The full GNM PyTorch deformation path and a sustained MetalSplat run can be
+measured separately:
+
+```bash
+PYTHONPATH=src:vendor/GNM:vendor/metalsplat/src \
+  /path/to/python scripts/bench_gnm_mps_expression.py
+PYTHONPATH=src:vendor/GNM:vendor/metalsplat/src:vendor/mpsplat \
+  /path/to/python scripts/bench_render_backend_512.py --backend metalsplat \
+  --frames 30 --gnm-device mps --dynamic-seconds 60
+```
+
+For reference candidates, `scripts/calibrate_reference_views.py` runs the
+official GLR V4 large landmark model over the nine cropped view images, and
+`scripts/fit_reference_cameras.py` estimates one shared focal scale and per-view
+GNM camera extrinsics. The GLR runtime requires its model dependencies and
+LiteRT Metal accelerator; the nine-view report and overlays are saved under
+`outputs/references/`.
+
 `/path/to/python` must provide the GNM dependencies and PyTorch MPS. Neither
 command selects CPU as a fallback.
 
