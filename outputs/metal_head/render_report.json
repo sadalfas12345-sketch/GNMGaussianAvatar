@@ -1,0 +1,55 @@
+{
+  "status": "RENDERED_LOW_RESOLUTION_COLORED_GNM_HEAD",
+  "renderer": "MetalSplat 0.2.0, PyTorch MPS / Apple M5",
+  "upstream_commit": "84e8c3a433f71c107e9387d3f72a765436c11f6e",
+  "resolution": [
+    512,
+    512
+  ],
+  "gaussian_count": 26701,
+  "elapsed_seconds_by_angle_cumulative": {
+    "front": 0.16176816699999108,
+    "three_quarter": 0.028249125000002095,
+    "profile": 0.022721707999835417
+  },
+  "steady_state_render_only": {
+    "frames": 60,
+    "seconds": 0.12929212499989262,
+    "fps": 464.06538681338736,
+    "gpu": "MPS; per-process utilization and device-memory peak not exposed by this API"
+  },
+  "rendered_angles": [
+    "front",
+    "three_quarter",
+    "profile"
+  ],
+  "rendered_expression_pose_states": [
+    "smile",
+    "jaw_open",
+    "blink",
+    "asymmetric",
+    "tongue_out",
+    "head_yaw_left",
+    "head_yaw_right"
+  ],
+  "expression_pose_seconds_by_state": {
+    "smile": 0.04277879200003554,
+    "jaw_open": 0.025511916999903406,
+    "blink": 0.02135104100011631,
+    "asymmetric": 0.02032745800011071,
+    "tongue_out": 0.019937291999895024,
+    "head_yaw_left": 0.019725333999986105,
+    "head_yaw_right": 0.019685541999933776
+  },
+  "diagnostic_video": {
+    "path": "outputs/metal_head/gnm_motion_diagnostic.mp4",
+    "frames": 96,
+    "fps": 24,
+    "duration_seconds": 4.0,
+    "audio": false,
+    "parameters": "OpenXR curves converted to GNM PCA; GNM head yaw independently animated",
+    "visual_quality": "colored geometry test only, not final photoreal output"
+  },
+  "material_mode": "flat region palette for deformation/visibility checks; no appearance training",
+  "quality": "No realism score assigned. Inspect outputs before proceeding."
+}

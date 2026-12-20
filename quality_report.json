@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "minimum_passing_score": 95,
+  "policy": "Scores are null until their stated evidence is collected; exports or successful execution do not receive quality points.",
+  "stages": {
+    "reference_generation": {
+      "criteria": [
+        "same-identity face landmark variance across three views",
+        "anatomical consistency",
+        "image sharpness and occlusion audit"
+      ],
+      "score": null,
+      "status": "not_scored",
+      "evidence": [
+        "assets/references/00_front.png",
+        "assets/references/01_three_quarter.png",
+        "assets/references/02_profile.png"
+      ]
+    },
+    "tripo_reconstruction": {
+      "criteria": [
+        "likeness",
+        "geometry",
+        "hair",
+        "texture"
+      ],
+      "score": null,
+      "status": "not_applicable_to_gnm_native_pipeline",
+      "evidence": []
+    },
+    "gnm_fitting": {
+      "criteria": [
+        "landmark reprojection error in pixels",
+        "regional anatomical fit error in millimeters"
+      ],
+      "score": null,
+      "status": "existing_shared_identity_reused_not_recalibrated",
+      "evidence": [
+        "assets/gnm_fit/fitted_parameters.npz"
+      ]
+    },
+    "registration": {
+      "criteria": [
+        "GNM-to-triangle correspondence error by lips, eyelids, nose, jaw",
+        "fixed attachment retention under deformation"
+      ],
+      "score": null,
+      "status": "partial_numerical_attachment_check; regional surface distance pending",
+      "evidence": [
+        "benchmarks/m5_gnm_attachment.json",
+        "outputs/metal_head/expression_pose_grid.png"
+      ]
+    },
+    "deformation_transfer": {
+      "criteria": [
+        "expression landmark displacement error",
+        "naturalness visual review",
+        "detachment and penetration counts"
+      ],
+      "score": null,
+      "status": "partial; no signed-distance penetration evaluation",
+      "evidence": [
+        "outputs/metal_head/expression_pose_grid.png"
+      ]
+    },
+    "appearance_preservation": {
+      "criteria": [
+        "neutral reference PSNR/SSIM",
+        "unseen-angle PSNR/SSIM",
+        "geometry and opacity drift"
+      ],
+      "score": null,
+      "status": "not_trained",
+      "evidence": []
+    },
+    "animation": {
+      "criteria": [
+        "mouth/eye curve tracking error",
+        "expression naturalness",
+        "head pose error",
+        "steady-state playback fps"
+      ],
+      "score": null,
+      "status": "still-state checks only; video pending",
+      "evidence": [
+        "outputs/metal_head/expression_pose_grid.png",
+        "outputs/metal_head/render_report.json"
+      ]
+    },
+    "final_video": {
+      "criteria": [
+        "reference resemblance",
+        "temporal consistency",
+        "novel-view realism",
+        "visual defects"
+      ],
+      "score": null,
+      "status": "not_rendered",
+      "evidence": []
+    }
+  },
+  "positive_control": {
+    "source": "official GNM Head / Prediction baseline in the sibling GNMFaceFactory checkout",
+    "used_for": [
+      "GNM mesh generation and parameter conversion"
+    ],
+    "not_used_for": [
+      "Gaussian appearance quality"
+    ]
+  },
+  "negative_control": {
+    "source": "first sparse colored-splat render with holes",
+    "evidence": "not retained as a delivery artifact",
+    "use": "sampling coverage regression check"
+  },
+  "renderer_benchmark": {
+    "status": "measured_short_baseline; not final animation quality evidence",
+    "host": "Apple M5 16 GB",
+    "resolution": [
+      512,
+      512
+    ],
+    "gaussian_count": 26701,
+    "identical_input": true,
+    "metalSplat": {
+      "static_fps": 456.50223234359794,
+      "dynamic_jaw_only_fps": 141.84946335126494,
+      "dynamic_frame_latency_p50_ms": 7.028583000192157,
+      "dynamic_frame_latency_p95_ms": 7.2590332998515805,
+      "peak_process_rss_bytes": 1573666816
+    },
+    "mpsplat": {
+      "static_fps": 7.6739946794877305,
+      "dynamic_jaw_only_fps": 7.274735394212371,
+      "dynamic_frame_latency_p50_ms": 137.2903755002426,
+      "dynamic_frame_latency_p95_ms": 139.43799969983957,
+      "peak_process_rss_bytes": 1594966016
+    },
+    "deformation_p50_ms": {
+      "gnm_numpy": 2.159062499913489,
+      "mps_attachment": 2.9525830000238784,
+      "combined": 5.099645499740291
+    },
+    "visual_parity": {
+      "resolution": [
+        512,
+        512
+      ],
+      "gaussians": 26701,
+      "psnr_db": 45.06485366821289,
+      "global_ssim": 0.9996840953826904,
+      "mean_absolute_error_0_1": 0.0010778041323646903,
+      "silhouette_iou_threshold_0_13": 0.9865713428657135,
+      "visual_review": "Same flat-color head and eye/lip regions visible; mpsplat is slightly softer and has minor silhouette edge differences. Neither image is photorealistic; these are backend parity probes."
+    },
+    "limitations": [
+      "dynamic run is 120 jaw-only frames at fixed head pose, not a 60-second sustained test",
+      "flat-color geometry probe; photorealistic appearance is not present",
+      "GPU utilization and device memory peak are not exposed by the measured APIs",
+      "dynamic benchmark updates Gaussian centers and scales; orientation transfer is not rendered in this loop"
+    ]
+  }
+}

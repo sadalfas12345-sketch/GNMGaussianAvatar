@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gnm-gaussian-avatar"
+version = "0.1.0"
+description = "GNM-native mesh-bound Gaussian avatar research pipeline"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "Apache-2.0"}
+dependencies = ["numpy>=1.26"]
+
+[project.optional-dependencies]
+mps = ["torch>=2.2"]
+cuda = ["torch>=2.2", "gsplat>=1.5"]
+metal = ["metalsplat @ git+https://github.com/tchauffi/metalsplat.git@84e8c3a433f71c107e9387d3f72a765436c11f6e"]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

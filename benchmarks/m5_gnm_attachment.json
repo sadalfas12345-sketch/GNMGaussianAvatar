@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "status": "PASS_FOR_LOW_RESOLUTION_ATTACHMENT_ONLY",
+  "host": "Apple M5",
+  "gnm_upstream_commit": "201a9cfb3a0b124ea591466c1ecd9bf8b4dcfd09",
+  "gnm_identity_source": "assets/gnm_fit/fitted_parameters.npz",
+  "identity_dim": 253,
+  "expression_dim": 383,
+  "mesh_vertices": 17821,
+  "mesh_triangles": 35324,
+  "gaussians_per_region": 2500,
+  "regions": {
+    "skin": 24820,
+    "upper_lip": 224,
+    "lower_lip": 224,
+    "eye_sockets": 1132,
+    "left_eye": 1512,
+    "right_eye": 1512,
+    "tongue": 1824,
+    "upper_teeth_and_gums": 2828,
+    "lower_teeth_and_gums": 2828
+  },
+  "execution": {
+    "gnm_mesh_evaluation": {
+      "device": "NumPy CPU",
+      "seconds": 0.004492332999916471
+    },
+    "openxr_to_gnm_expression_conversion": {
+      "device": "NumPy/official GNM converter",
+      "seconds": 0.1276847500000713
+    },
+    "gaussian_attachment_bind": {
+      "device": "NumPy CPU",
+      "seconds": 0.0033362500000748696
+    },
+    "deformation_transfer": {
+      "device": "PyTorch MPS",
+      "seconds_per_state": {
+        "neutral": 0.20949049999990166,
+        "smile": 0.03483449999998811,
+        "mouth_open": 0.0352088750000803,
+        "eye_closure": 0.03520591599999534,
+        "asymmetric": 0.03565391699999054,
+        "fitted_reference_view_0": 0.03799591599999985,
+        "fitted_reference_view_1": 0.03583866600001784,
+        "fitted_reference_view_2": 0.03542187500011096
+      }
+    },
+    "skin_binding_kernel": {
+      "device": "PyTorch MPS",
+      "gaussians": 2500,
+      "iterations": 30,
+      "seconds_total": 0.04169875000002321,
+      "updates_per_second": 719.4460265591487
+    },
+    "model_load_and_converter_init": {
+      "seconds": 0.19281087500007743
+    },
+    "peak_process_rss_bytes": 1560002560,
+    "gpu_utilization": "not sampled; macOS MPS does not expose per-process utilization in this benchmark",
+    "gpu_memory_peak": "not exposed by PyTorch MPS; RSS recorded separately"
+  },
+  "state_metrics": {
+    "neutral": {
+      "gaussian_count": 22500,
+      "mean_center_displacement_m_from_neutral": 0.0,
+      "max_center_displacement_m_from_neutral": 0.0,
+      "finite_orientation_and_scale": true,
+      "triangle_attachment_retained": true
+    },
+    "smile": {
+      "gaussian_count": 22500,
+      "mean_center_displacement_m_from_neutral": 0.0027174406889469305,
+      "max_center_displacement_m_from_neutral": 0.016728313639760017,
+      "finite_orientation_and_scale": true,
+      "triangle_attachment_retained": true
+    },
+    "mouth_open": {
+      "gaussian_count": 22500,
+      "mean_center_displacement_m_from_neutral": 0.005651287588670191,
+      "max_center_displacement_m_from_neutral": 0.026886997744441032,
+      "finite_orientation_and_scale": true,
+      "triangle_attachment_retained": true
+    },
+    "eye_closure": {
+      "gaussian_count": 22500,
+      "mean_center_displacement_m_from_neutral": 0.00030387433352218197,
+      "max_center_displacement_m_from_neutral": 0.0075807226821780205,
+      "finite_orientation_and_scale": true,
+      "triangle_attachment_retained": true
+    },
+    "asymmetric": {
+      "gaussian_count": 22500,
+      "mean_center_displacement_m_from_neutral": 0.0017676077086027657,
+      "max_center_displacement_m_from_neutral": 0.014938430860638618,
+      "finite_orientation_and_scale": true,
+      "triangle_attachment_retained": true
+    },
+    "fitted_reference_view_0": {
+      "gaussian_count": 22500,
+      "mean_center_displacement_m_from_neutral": 0.002242265936730945,
+      "max_center_displacement_m_from_neutral": 0.0066888220608234406,
+      "finite_orientation_and_scale": true,
+      "triangle_attachment_retained": true
+    },
+    "fitted_reference_view_1": {
+      "gaussian_count": 22500,
+      "mean_center_displacement_m_from_neutral": 0.002264073700106506,
+      "max_center_displacement_m_from_neutral": 0.00768971536308527,
+      "finite_orientation_and_scale": true,
+      "triangle_attachment_retained": true
+    },
+    "fitted_reference_view_2": {
+      "gaussian_count": 22500,
+      "mean_center_displacement_m_from_neutral": 0.004600825815723474,
+      "max_center_displacement_m_from_neutral": 0.015677867457270622,
+      "finite_orientation_and_scale": true,
+      "triangle_attachment_retained": true
+    }
+  },
+  "quality_gates": {
+    "finite_values_all_states": true,
+    "fixed_triangle_correspondence": true,
+    "neutral_reconstruction_test": "covered by unit test",
+    "regional_surface_penetration": "not scored; needs region-aware signed-distance test",
+    "colored_gaussian_visual_inspection": "pending; no renderer substituted for gsplat"
+  },
+  "limitations": [
+    "This validates barycentric attachment and MPS deformation evaluation, not gsplat rendering or photorealistic appearance.",
+    "Pose states are not included in this run; only facial expression shapes are sampled.",
+    "Do not proceed to high-resolution optimization until the low-resolution visual and regional collision checks pass."
+  ]
+}

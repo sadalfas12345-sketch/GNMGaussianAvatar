@@ -1,0 +1,38 @@
+{
+  "backend": "metalsplat",
+  "backend_version": "0.2.0",
+  "host": "Apple M5",
+  "device": "PyTorch MPS / Apple Metal",
+  "resolution": [
+    512,
+    512
+  ],
+  "gaussian_count": 26701,
+  "radius_clip_pixels": 0.0,
+  "tile_size": 16,
+  "render": {
+    "first_completed_frame_seconds_including_shader_warmup": 0.011708542000178568,
+    "steady_frames": 120,
+    "steady_render_seconds": 0.26286837499992544,
+    "fps": 456.50223234359794
+  },
+  "deformation": {
+    "gnm_numpy_mesh_eval_p50_ms": 2.159916999971756,
+    "mps_attachment_update_p50_ms": 2.960395999934917,
+    "combined_p50_ms": 5.195062499751657,
+    "samples": 20
+  },
+  "dynamic_end_to_end": {
+    "frames": 120,
+    "seconds": 0.845967247002136,
+    "delivered_fps": 141.84946335126494,
+    "frame_latency_p50_ms": 7.028583000192157,
+    "frame_latency_p95_ms": 7.2590332998515805,
+    "expression": "varying native GNM jaw-drop amplitude; fixed head pose; render included"
+  },
+  "peak_process_rss_bytes": 1573666816,
+  "gpu_utilization": "not exposed per process by the backend; not sampled",
+  "gpu_memory_peak": "not exposed by the backend; process peak RSS is reported separately",
+  "visual_artifact": "outputs/backend_512/metalsplat.png",
+  "visual_quality_note": "Flat palette geometry probe; not a photorealistic quality test. Cross-backend PSNR/SSIM and visual review are separate."
+}

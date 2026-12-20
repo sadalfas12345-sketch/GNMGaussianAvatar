@@ -1,0 +1,12 @@
+{
+  "resolution": [
+    512,
+    512
+  ],
+  "gaussians": 26701,
+  "psnr_db": 45.06485366821289,
+  "global_ssim": 0.9996840953826904,
+  "mean_absolute_error_0_1": 0.0010778041323646903,
+  "silhouette_iou_threshold_0_13": 0.9865713428657135,
+  "visual_review": "Same flat-color head and eye/lip regions visible; mpsplat is slightly softer and has minor silhouette edge differences. Neither image is photorealistic; these are backend parity probes."
+}
