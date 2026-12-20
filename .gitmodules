@@ -1,0 +1,12 @@
+[submodule "vendor/metalsplat"]
+	path = vendor/metalsplat
+	url = https://github.com/tchauffi/metalsplat.git
+[submodule "vendor/GNM"]
+	path = vendor/GNM
+	url = https://github.com/google/GNM.git
+[submodule "vendor/msplat"]
+	path = vendor/msplat
+	url = https://github.com/rayanht/msplat.git
+[submodule "vendor/mpsplat"]
+	path = vendor/mpsplat
+	url = https://github.com/zacsmms/mpsplat.git
