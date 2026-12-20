@@ -74,6 +74,81 @@ diffusion-generated animation frames.
 7. Watch the actual final video and inspect the actual images before assigning a
    visual score or calling the result complete.
 
+## Additional quality and real-time gates (2026-12-20)
+
+These gates supplement the acceptance criteria above. They do not replace or
+relax them.
+
+### A. Reference coverage and calibration
+
+- The existing three views are sufficient for smoke tests, not proof of a
+  photorealistic avatar spanning 180 degrees of yaw.
+- Target 8–12 consistent reference views of the same identity, covering the
+  front, both three-quarter views, both profiles, and additional useful
+  viewpoints. Preserve consistent appearance and document any differences in
+  expression, lighting, or generated identity.
+- Before expensive appearance fitting, calibrate all reference cameras against
+  the shared GNM identity and verify reprojection overlays and measured
+  residuals. Reject or replace inconsistent or poorly calibrated views.
+- Reserve at least one calibrated view and separate expression references for
+  evaluation; do not optimize against held-out targets. For expressions with
+  no independent reference, label the result qualitative rather than claiming
+  numerical validation. Unobserved regions remain an uncertainty, not a
+  validated reconstruction.
+
+### B. End-to-end real-time performance
+
+The measured ~35 ms GNM deformation step already exceeds the 33.3 ms frame
+budget at 30 FPS, before rendering. Optimize and profile the deformation path
+rather than assuming faster rasterization alone will solve this.
+
+| Runtime component | Engineering target per frame |
+|---|---:|
+| Facial animation controller | 3 ms |
+| GNM deformation and Gaussian attachment updates | 15 ms |
+| Gaussian rendering at 512×512 | 10 ms |
+| Remaining runtime overhead | 5 ms |
+| Total | 33 ms |
+
+These are engineering targets, not measured performance. Profile the actual
+warm pipeline, synchronizing GPU timing where needed. Record median and p95
+latency, sustained delivered FPS, dropped frames, peak process RSS, and device
+telemetry only when reliably available. Test at least 60 seconds of changing
+expression and head pose on the M5 16 GB. A renderer-only FPS result or a
+precomputed pose sequence is not proof of real-time audio-driven animation.
+Preserve anatomical and visual quality when optimizing.
+
+### C. Audio-driven facial animation
+
+- Add a distinct audio-to-GNM controller milestone. Evaluate Wav2ARKit or
+  another compatible audio-driven model and calibrate its outputs to native GNM
+  expression parameters; do not assume ARKit and GNM parameter spaces match.
+- Combine speech articulation with GNM-native or procedural emotion, gaze,
+  blinking and head motion, keeping identity fixed throughout. Verify which
+  controls are actually supported by the pinned GNM model; do not assume a
+  dedicated skeletal jaw joint if jaw motion is expression-driven.
+- Validate speech onset/offset, lip closures, vowel shapes, tongue and teeth
+  visibility, and audio-video alignment using actual rendered talking-head
+  clips. Report controller latency, required look-ahead or buffering, and
+  whether audio is processed live or offline.
+- Demonstrate a sustained live or streaming audio-driven path before claiming
+  a real-time talking head. No diffusion renderer is required by this design.
+
+### D. Anatomically faithful dynamic attachment
+
+- Check Gaussian attachments and local frame transforms independently for
+  inner/outer lips, upper/lower eyelids, eyeballs, teeth, tongue, nose and
+  surrounding facial skin. Preserve the intended anatomical part and avoid
+  cross-surface binding.
+- Validate positions, orientations and scales under neutral, extreme and
+  asymmetric expressions; jaw opening and closure, tight eye closure, gaze,
+  tongue movement, and head rotation. Check degenerate triangles, non-finite
+  state, unintended detachments, and opposing-surface penetration.
+- Use region-specific diagnostics and inspect close-up test renders.
+  Distinguish anatomically expected contact from erroneous penetration.
+  Require passing dynamic gates, not merely a convincing neutral render, before
+  approving final appearance and animation.
+
 ## Schedule estimate
 
 The comparable 512×512 backend benchmark is estimated at 1–2 hours. The full
