@@ -58,9 +58,19 @@ def main() -> None:
     parser.add_argument("--lip-gain", type=float, default=1.0)
     parser.add_argument("--occlusion-resolution", type=int, default=256,
                         help="Resolution of the auxiliary outer-surface depth pass; final output remains 512x512")
+    parser.add_argument("--mouth-visibility", choices=("depth", "aperture"), default="depth",
+                        help="Use the lip aperture alone for an ablation, or also test outer-surface depth")
+    parser.add_argument("--interior-opacity-floor", type=float, default=0.0,
+                        help="Optional minimum opacity for GNM teeth, gums and tongue while inside the lip aperture")
+    parser.add_argument("--benchmark-seconds", type=float, default=0.0,
+                        help="Repeat the cached motion curve to this duration for sustained render-loop measurement")
     args = parser.parse_args()
     if args.occlusion_resolution < 64 or args.occlusion_resolution > 512:
         raise ValueError("occlusion-resolution must be between 64 and 512")
+    if not 0.0 <= args.interior_opacity_floor <= 1.0:
+        raise ValueError("interior-opacity-floor must be between 0 and 1")
+    if args.benchmark_seconds < 0:
+        raise ValueError("benchmark-seconds must be nonnegative")
     audio_path, curve_path, output_path = args.audio, args.curves, args.output
     temp_path = output_path.with_name("audio_driven_speech_no_audio.mp4")
     curves = np.load(curve_path)
@@ -93,6 +103,12 @@ def main() -> None:
     convert_start = time.perf_counter()
     pca_curves = np.asarray(converter.openxr_to_pca(openxr_curves), dtype=np.float32)
     conversion_seconds = time.perf_counter() - convert_start
+    source_curve_frames = len(pca_curves)
+    if args.benchmark_seconds > 0:
+        target_frames = int(np.ceil(args.benchmark_seconds * 30.0))
+        repeat_indices = np.arange(target_frames) % source_curve_frames
+        pca_curves = pca_curves[repeat_indices]
+        openxr_curves = openxr_curves[repeat_indices]
 
     identity_data = np.load("assets/gnm_fit/fitted_parameters.npz")
     identity = identity_data["identity"].reshape(-1, gnm.identity_dim)[0].astype(np.float32)
@@ -205,7 +221,7 @@ def main() -> None:
     final_render_ms = []
     frame_copy_write_ms = []
     interior_visible_fraction = []
-    interior_depth_visible_fraction = []
+    interior_after_filter_fraction = []
     appearance_branch_weights = []
     sparse_landmarks = gnm_landmarks.load_landmarks(gnm_numpy.GNMLandmarksType.HEAD_SPARSE_68)
     camera_R_np = camera.R_wc.detach().cpu().numpy()
@@ -243,7 +259,11 @@ def main() -> None:
                 # those inner surfaces as colored cheek speckles.
                 mesh_np = mesh.detach().cpu().numpy()
                 sparse_xyz = np.sum(mesh_np[sparse_landmarks.indices] * sparse_landmarks.weights[..., None], axis=1)
-                mouth_xyz = sparse_xyz[48:68] @ camera_R_np.T + camera_t_np
+                # HEAD_SPARSE_68 follows the standard 68-point layout:
+                # 48:60 is the outer lip contour and 60:68 is the inner
+                # aperture. Interior teeth/gums/tongue must stay inside the
+                # latter or they paint over the lip boundary and cheeks.
+                mouth_xyz = sparse_xyz[60:68] @ camera_R_np.T + camera_t_np
                 valid_mouth = mouth_xyz[:, 2] > 0.05
                 mouth_uv = np.stack((camera_params[0] * mouth_xyz[:, 0] / np.maximum(mouth_xyz[:, 2], 1e-6) + camera_params[2],
                                      camera_params[1] * mouth_xyz[:, 1] / np.maximum(mouth_xyz[:, 2], 1e-6) + camera_params[3]), axis=-1)
@@ -261,40 +281,45 @@ def main() -> None:
                 valid_ids = np.flatnonzero(inside)
                 aperture_visible[valid_ids] = aperture[projected_y[valid_ids], projected_x[valid_ids]] > 0
                 aperture_cpu_ms.append((time.perf_counter() - deformation_start) * 1000.0)
-                # Depth-test inner anatomy against a per-frame MetalSplat
-                # render of only the outer GNM-bound splats. The former
-                # center-only 2px grid could miss the support of cheek splats.
-                outer_start = time.perf_counter()
-                outer_opacity = base_opacities.copy()
-                outer_opacity[interior_gaussians] = 0.0
-                model.raw_opacities.copy_(torch.as_tensor(
-                    np.log(np.clip(outer_opacity, 1e-5, 1-1e-5) /
-                           np.clip(1-outer_opacity, 1e-5, 1)), dtype=torch.float32, device="mps"))
-                outer_aux = render(model, occlusion_camera, background=background, return_aux=True)
-                outer_depth = outer_aux.depth.detach().cpu().numpy()
-                outer_coverage = (1.0 - outer_aux.final_T).detach().cpu().numpy()
-                outer_depth_ms.append((time.perf_counter() - outer_start) * 1000.0)
-                outer_depth_at_point = np.zeros(len(means_i), dtype=np.float32)
-                outer_coverage_at_point = np.zeros(len(means_i), dtype=np.float32)
-                ox = np.rint(projected_x[valid_ids] * occ_scale).astype(np.int32)
-                oy = np.rint(projected_y[valid_ids] * occ_scale).astype(np.int32)
-                ox = np.clip(ox, 1, args.occlusion_resolution - 2)
-                oy = np.clip(oy, 1, args.occlusion_resolution - 2)
-                # At reduced resolution, use the nearest 3x3 covered pixels to
-                # avoid false leaks from subpixel sampling and coarse rasterization.
-                for dx in (-1, 0, 1):
-                    for dy in (-1, 0, 1):
-                        cov = outer_coverage[oy + dy, ox + dx]
-                        dep = outer_depth[oy + dy, ox + dx]
-                        take = (cov > outer_coverage_at_point[valid_ids]) & (cov > 0.1)
-                        outer_coverage_at_point[valid_ids[take]] = cov[take]
-                        outer_depth_at_point[valid_ids[take]] = dep[take]
-                surface_present = outer_coverage_at_point > 0.1
-                depth_visible = (~surface_present) | (camera_xyz[:, 2] <= outer_depth_at_point + 0.003)
-                visible = aperture_visible & depth_visible & inside
+                if args.mouth_visibility == "depth":
+                    # Depth-test inner anatomy against a per-frame MetalSplat
+                    # render of only the outer GNM-bound splats.
+                    outer_start = time.perf_counter()
+                    outer_opacity = base_opacities.copy()
+                    outer_opacity[interior_gaussians] = 0.0
+                    model.raw_opacities.copy_(torch.as_tensor(
+                        np.log(np.clip(outer_opacity, 1e-5, 1-1e-5) /
+                               np.clip(1-outer_opacity, 1e-5, 1)), dtype=torch.float32, device="mps"))
+                    outer_aux = render(model, occlusion_camera, background=background, return_aux=True)
+                    outer_depth = outer_aux.depth.detach().cpu().numpy()
+                    outer_coverage = (1.0 - outer_aux.final_T).detach().cpu().numpy()
+                    outer_depth_ms.append((time.perf_counter() - outer_start) * 1000.0)
+                    outer_depth_at_point = np.zeros(len(means_i), dtype=np.float32)
+                    outer_coverage_at_point = np.zeros(len(means_i), dtype=np.float32)
+                    ox = np.rint(projected_x[valid_ids] * occ_scale).astype(np.int32)
+                    oy = np.rint(projected_y[valid_ids] * occ_scale).astype(np.int32)
+                    ox = np.clip(ox, 1, args.occlusion_resolution - 2)
+                    oy = np.clip(oy, 1, args.occlusion_resolution - 2)
+                    # MetalSplat depth is opacity-weighted, so normalize it by
+                    # coverage before comparing against camera-space z.
+                    for dx in (-1, 0, 1):
+                        for dy in (-1, 0, 1):
+                            cov = outer_coverage[oy + dy, ox + dx]
+                            dep = outer_depth[oy + dy, ox + dx]
+                            take = (cov > outer_coverage_at_point[valid_ids]) & (cov > 0.1)
+                            outer_coverage_at_point[valid_ids[take]] = cov[take]
+                            outer_depth_at_point[valid_ids[take]] = dep[take] / np.maximum(cov[take], 1e-6)
+                    surface_present = outer_coverage_at_point > 0.1
+                    depth_visible = (~surface_present) | (camera_xyz[:, 2] <= outer_depth_at_point + 0.003)
+                    visible = aperture_visible & depth_visible & inside
+                else:
+                    visible = aperture_visible & inside
                 interior_visible_fraction.append(float(np.mean(aperture_visible[interior_gaussians])))
-                interior_depth_visible_fraction.append(float(np.mean(visible[interior_gaussians])))
+                interior_after_filter_fraction.append(float(np.mean(visible[interior_gaussians])))
                 dynamic_opacity = base_opacities.copy()
+                if args.interior_opacity_floor > 0:
+                    dynamic_opacity[interior_gaussians] = np.maximum(
+                        dynamic_opacity[interior_gaussians], args.interior_opacity_floor)
                 dynamic_opacity[interior_gaussians & ~visible] = 0.0
                 model.raw_opacities.copy_(torch.as_tensor(
                     np.log(np.clip(dynamic_opacity, 1e-5, 1-1e-5) /
@@ -310,8 +335,9 @@ def main() -> None:
         max_expression_frame = i
     writer.release()
     render_wall_seconds = time.perf_counter() - frame_start
+    audio_loop_args = ["-stream_loop", "-1"] if args.benchmark_seconds > 0 else []
     ffmpeg = subprocess.run([
-        "/opt/homebrew/bin/ffmpeg", "-y", "-i", str(temp_path), "-i", str(audio_path),
+        "/opt/homebrew/bin/ffmpeg", "-y", "-i", str(temp_path), *audio_loop_args, "-i", str(audio_path),
         "-map", "0:v:0", "-map", "1:a:0", "-c:v", "libx264", "-preset", "veryfast",
         "-crf", "18", "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart",
         str(output_path),
@@ -322,6 +348,8 @@ def main() -> None:
     report = {
         "audio": str(audio_path), "curve_file": str(curve_path), "video": str(output_path),
         "frame_count": len(pca_curves), "video_frame_rate": 30.0,
+        "source_curve_frame_count": source_curve_frames,
+        "benchmark_seconds_requested": args.benchmark_seconds,
         "openxr_to_gnm_conversion_seconds": conversion_seconds,
         "gnm_torch_device": "PyTorch MPS / Apple Metal",
         "gaussian_render_device": "PyTorch MPS / MetalSplat",
@@ -338,9 +366,11 @@ def main() -> None:
             "frame_copy_and_video_write_p50": float(np.median(frame_copy_write_ms)),
         },
         "interior_gaussian_visibility": {
-            "method": "GNM sparse 68-point mouth landmarks 48–67 convex hull with 3px dilation, depth-tested against per-frame MetalSplat outer-surface accumulated depth at each interior point pixel (3 mm tolerance)",
+            "method": ("GNM sparse 68-point inner-mouth landmarks 60–67 convex hull with 3px dilation, then " +
+                       ("depth-tested against per-frame MetalSplat outer-surface opacity-normalized expected depth sampled at the most-covered pixel in a 3x3 neighborhood (3 mm tolerance)" if args.mouth_visibility == "depth" else "aperture mask only; no depth test")),
+            "mouth_visibility_mode": args.mouth_visibility,
             "mean_fraction_inside_lip_aperture": float(np.mean(interior_visible_fraction)) if interior_visible_fraction else None,
-            "mean_fraction_after_outer_depth_test": float(np.mean(interior_depth_visible_fraction)) if interior_depth_visible_fraction else None,
+            "mean_fraction_after_visibility_filter": float(np.mean(interior_after_filter_fraction)) if interior_after_filter_fraction else None,
             "frames": len(interior_visible_fraction),
         },
         "render_loop_seconds": render_wall_seconds,
@@ -349,6 +379,7 @@ def main() -> None:
         "identity_fixed": True,
         "pose_source": f"separate sinusoidal GNM root yaw; amplitude {args.yaw_amplitude} rad",
         "audio_motion_gains": {"jaw_drop": args.jaw_gain, "speech_lip_channels": args.lip_gain},
+        "interior_opacity_floor": args.interior_opacity_floor,
         "camera_reference": args.camera_view if checkpoint is not None else "canonical synthetic camera",
         "motion_source": "learned Wav2ARKit audio curves mapped to OpenXR and converted by official GNM converter",
         "appearance_checkpoint": str(args.checkpoint) if args.checkpoint else None,

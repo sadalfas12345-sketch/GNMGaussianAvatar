@@ -867,7 +867,7 @@
         "steady-state playback fps"
       ],
       "score": null,
-      "status": "Latest 5.42-second 512x512 fixed-camera expression-and-speech clip was inspected. A 256x256 auxiliary outer-depth pass reduced frame-loop median from 44.91 ms to 36.51 ms and raised measured loop throughput from 21.60 to 27.14 FPS; p95 39.15 ms, peak RSS 1.62 GB. The 128x128 pass was slower at 26.72 FPS and was rejected. Visible lip/cheek speckling and subtle speech remain, so visual and 30 FPS gates fail; score null.",
+      "status": "Inspected the 5.42-second expression/speech clip and a 60-second repeated-curve playback benchmark. The inner-mouth aperture gate and 0.85 oral opacity floor measure 60.66 FPS on the short render and 40.79 FPS over 1,800 frames / 60 seconds. Sustained-run p50 latency is 16.31 ms, p95 49.83 ms, and peak RSS 1.64 GB; throughput exceeds 30 FPS on average, but the p95 misses a 33.33 ms frame budget. The clips show jaw/lip motion and readable opening, but sparse/dark teeth and skin/hair speckles remain. Visual gate fails; score null.",
       "evidence": [
         "outputs/metal_head/expression_pose_grid.png",
         "outputs/metal_head/render_report.json",
@@ -882,7 +882,11 @@
         "evidence/animation/expression_and_speech_512_occ256.mp4",
         "evidence/animation/expression_and_speech_512_occ256.json",
         "evidence/animation/expression_and_speech_512_occ128.mp4",
-        "evidence/animation/expression_and_speech_512_occ128.json"
+        "evidence/animation/expression_and_speech_512_occ128.json",
+        "evidence/animation/expression_and_speech_512_inneraperture.mp4",
+        "evidence/animation/expression_and_speech_512_inneraperture.json",
+        "evidence/animation/gnm_audio_avatar_sustained_60s_diagnostic.mp4",
+        "evidence/animation/gnm_audio_avatar_sustained_60s_diagnostic.json"
       ],
       "offline_audio_evidence": {
         "audio_duration_seconds": 4.422375,
@@ -1040,6 +1044,59 @@
           "frame_copy_and_video_write": 1.0406
         },
         "scores": null
+      },
+      "mouth_artifact_diagnosis": {
+        "checkpoint": "checkpoints/gnm_expression_supervised_512.pt",
+        "interior_region_opacity": {
+          "teeth": {
+            "gaussians": 773,
+            "median": 0.089,
+            "fraction_over_0_5": 0.063
+          },
+          "gums": {
+            "gaussians": 627,
+            "median": 0.088,
+            "fraction_over_0_5": 0.126
+          },
+          "tongue": {
+            "gaussians": 700,
+            "median": 0.094,
+            "fraction_over_0_5": 0.114
+          },
+          "skin_median": 0.915,
+          "upper_lip_median": 0.918,
+          "lower_lip_median": 0.917
+        },
+        "aperture_mask_ablation": {
+          "outer_plus_inner_points_48_to_67": 0.6034,
+          "inner_contour_60_to_67": 0.3897,
+          "visibility_mode": "aperture only"
+        },
+        "candidate_opacity_floor": 0.85,
+        "render_loop_fps": 60.6638,
+        "frame_latency_p50_ms": 16.3251,
+        "frame_latency_p95_ms": 16.9278,
+        "peak_process_rss_bytes": 1615642624,
+        "visual_review": "Mouth opening is clearer; teeth are still sparse/dark and skin/hair speckles remain. Fails appearance/animation gate.",
+        "score": null
+      },
+      "sustained_playback_60s": {
+        "duration_seconds": 60.0,
+        "frames": 1800,
+        "resolution": [
+          512,
+          512
+        ],
+        "cached_curve_cycle_frames": 163,
+        "curve_cycle_duration_seconds": 5.422375,
+        "render_loop_fps": 40.78768543639741,
+        "frame_latency_p50_ms": 16.30997899974318,
+        "frame_latency_p95_ms": 49.83288330040523,
+        "peak_process_rss_bytes": 1636286464,
+        "backend": "PyTorch MPS / Apple Metal + MetalSplat",
+        "visual_review": "Sparse inspection confirms repeat-cycle motion; mouth teeth remain sparse/dark and skin/hair speckles persist.",
+        "gate": "Average throughput exceeds 30 FPS; p95 exceeds 33.33 ms frame budget; no pass claimed.",
+        "score": null
       }
     },
     "final_video": {
@@ -1050,14 +1107,18 @@
         "visual defects"
       ],
       "score": null,
-      "status": "latest 5.42-second expression-and-speech clip was watched frame by frame. Smile lead-in is visible, then learned speech curves produce only subtle mouth changes; cheek/lip speckles remain. Render loop is 21.60 FPS. This is a diagnostic, not an accepted final video; quality score null.",
+      "status": "Inspected the 5.42-second motion demo and sparse frames from the 60-second benchmark. Smile lead-in and audio-driven jaw/lip movement are visible; root yaw is separate. The 60-second file repeats the same cached 5.42-second curve and is a performance diagnostic, not natural long-form dialogue. Mouth teeth remain sparse/dark and cheek/scalp speckles persist, so final-video quality fails and score is null.",
       "evidence": [
         "evidence/animation/mps_outer_depth_speech_diagnostic.mp4",
         "evidence/audio/mouthseed_depthtest_diagnostic.mp4",
         "evidence/animation/dense_skin_scale030_speech_diagnostic.mp4",
         "evidence/animation/dense_skin_scale030_speech_report.json",
         "evidence/animation/expression_and_speech_512_diagnostic.mp4",
-        "evidence/animation/expression_and_speech_512_diagnostic.json"
+        "evidence/animation/expression_and_speech_512_diagnostic.json",
+        "evidence/animation/expression_and_speech_512_inneraperture.mp4",
+        "evidence/animation/expression_and_speech_512_inneraperture.json",
+        "evidence/animation/gnm_audio_avatar_sustained_60s_diagnostic.mp4",
+        "evidence/animation/gnm_audio_avatar_sustained_60s_diagnostic.json"
       ]
     }
   },

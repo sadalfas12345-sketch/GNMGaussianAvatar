@@ -1,0 +1,50 @@
+{
+  "audio": "outputs/audio_demo/smile_then_speech.wav",
+  "curve_file": "outputs/audio_demo/smile_then_speech_curves.npz",
+  "video": "evidence/animation/expression_and_speech_512_inneraperture.mp4",
+  "frame_count": 163,
+  "video_frame_rate": 30.0,
+  "openxr_to_gnm_conversion_seconds": 0.1346391669994773,
+  "gnm_torch_device": "PyTorch MPS / Apple Metal",
+  "gaussian_render_device": "PyTorch MPS / MetalSplat",
+  "frame_latency_p50_ms": 16.32512499963923,
+  "frame_latency_p95_ms": 16.927795500305365,
+  "outer_depth_render_ms_p50": null,
+  "outer_depth_render_ms_p95": null,
+  "occlusion_resolution": 256,
+  "stage_latency_ms": {
+    "gnm_deformation_and_attachment_p50": 8.83145799889462,
+    "aperture_cpu_and_projection_p50": 5.112167000334011,
+    "outer_occlusion_pass_p50": null,
+    "final_512_render_p50": 3.7702910012740176,
+    "frame_copy_and_video_write_p50": 0.9740000004967442
+  },
+  "interior_gaussian_visibility": {
+    "method": "GNM sparse 68-point inner-mouth landmarks 60\u201367 convex hull with 3px dilation, then aperture mask only; no depth test",
+    "mouth_visibility_mode": "aperture",
+    "mean_fraction_inside_lip_aperture": 0.38974875839906514,
+    "frames": 163,
+    "mean_fraction_after_visibility_filter": 0.38974875839906514
+  },
+  "render_loop_seconds": 2.6869411669995316,
+  "render_loop_fps": 60.66377708672339,
+  "peak_process_rss_bytes": 1615642624,
+  "identity_fixed": true,
+  "pose_source": "separate sinusoidal GNM root yaw; amplitude 0.08 rad",
+  "audio_motion_gains": {
+    "jaw_drop": 3.0,
+    "speech_lip_channels": 1.5
+  },
+  "interior_opacity_floor": 0.85,
+  "camera_reference": "view_03.png",
+  "motion_source": "learned Wav2ARKit audio curves mapped to OpenXR and converted by official GNM converter",
+  "appearance_checkpoint": "checkpoints/gnm_expression_supervised_512.pt",
+  "expression_appearance_branch_weights": {},
+  "visual_status": "trained GNM-bound appearance diagnostic; must be visually reviewed before acceptance",
+  "limitations": [
+    "offline utterance inference, not streaming",
+    "no ground-truth phoneme alignment available",
+    "head pose is a separate demo curve, not audio-estimated",
+    "mouth articulation quality still requires visual review"
+  ]
+}
