@@ -110,7 +110,8 @@
         "outputs/coverage/degree1_500_view_04/validation_report.json",
         "evidence/appearance/proxy_offset_bound_comparison.png",
         "evidence/appearance/hair_sampling_proxy_comparison.png",
-        "evidence/appearance/hair_sampling_visibility_proxy_comparison.png"
+        "evidence/appearance/hair_sampling_visibility_proxy_comparison.png",
+        "evidence/appearance/hair_shell_resolution_proxy_comparison.png"
       ],
       "pilot_results": {
         "backend": "MetalSplat / PyTorch MPS",
@@ -558,6 +559,21 @@
           },
           "visual_review": "Depth visibility lowers the average in-frame candidate count from 8.0 to 3.35 per training camera. Proxy render still looks essentially unchanged. Holdout is 0.1071 dB and 0.000895 SSIM below post-filter uniform sampling. The projected center coverage ROI is a heuristic diagnostic, not an appearance score.",
           "candidate_depth_buffer_pass_view_count_mean": 3.3524307133121307
+        },
+        "visual_hull_resolution_384": {
+          "voxel_resolution": 384,
+          "grid_voxel_count": 56623104,
+          "visual_hull_surface_points": 417113,
+          "candidate_hair_points_before_cap": 202920,
+          "hair_shell_gaussian_count": 8046,
+          "generation_seconds": 6.9572910419992695,
+          "mean_shell_offset_m": 0.01123170554637909,
+          "p95_shell_offset_m": 0.0174256581813097,
+          "holdout_psnr_db": 29.284931182861328,
+          "holdout_ssim": 0.9532303214073181,
+          "training_seconds": 3.9120785839986647,
+          "peak_process_rss_bytes": 774897664,
+          "visual_review": "Compared to same-budget 256^3 hull. Three-view proxy still shows no meaningful change; metrics fall slightly. No 512px fit."
         }
       }
     },
@@ -569,12 +585,14 @@
         "steady-state playback fps"
       ],
       "score": null,
-      "status": "offline Wav2ARKit-to-GNM rendering measured. Learned curves plus gain calibration create visible jaw motion, but the actual inspected mouth-seeded video has colored inner-mouth splats leaking around cheeks; no live stream test",
+      "status": "offline Wav2ARKit-to-GNM control runs on MPS and clears 30 FPS on short clips. Mouth appearance remains visually failed after inspecting the new depth-rendered clip; no streaming or 60-second audio path.",
       "evidence": [
         "outputs/metal_head/expression_pose_grid.png",
         "outputs/metal_head/render_report.json",
         "outputs/backend_512/gnm_mps/metalsplat_report.json",
-        "outputs/backend_512/gnm_mps/metalsplat_mps_dynamic.png"
+        "outputs/backend_512/gnm_mps/metalsplat_mps_dynamic.png",
+        "evidence/animation/mps_outer_depth_speech_diagnostic.mp4",
+        "evidence/animation/mps_outer_depth_speech_report.json"
       ],
       "offline_audio_evidence": {
         "audio_duration_seconds": 4.422375,
@@ -638,6 +656,28 @@
           "evidence/audio/mouthseed_depthtest_frame.png",
           "evidence/audio/mouthseed_depthtest_diagnostic.mp4"
         ]
+      },
+      "outer_surface_depth_test": {
+        "duration_seconds": 4.422375,
+        "frames": 133,
+        "render_resolution": [
+          512,
+          512
+        ],
+        "device": "GNM PyTorch MPS + MetalSplat on M5",
+        "outer_depth_render_ms_p50": 2.4467499988531927,
+        "outer_depth_render_ms_p95": 2.7220830001169816,
+        "end_to_end_frame_latency_p50_ms": 12.6374580013362,
+        "end_to_end_frame_latency_p95_ms": 13.326633799806586,
+        "render_fps": 77.74491236631265,
+        "peak_process_rss_bytes": 1597489152,
+        "interior_visible_fraction_after_depth_test": 0.012047977085571069,
+        "video_inspected": true,
+        "visual_review": "The actual clip still has obvious lip/cheek splat artifacts and no clean tongue/teeth articulation. The rendered-depth filter suppresses most interior points but does not make speech visually acceptable. Diagnostic only.",
+        "evidence": [
+          "evidence/animation/mps_outer_depth_speech_diagnostic.mp4",
+          "evidence/animation/mps_outer_depth_speech_report.json"
+        ]
       }
     },
     "final_video": {
@@ -648,8 +688,9 @@
         "visual defects"
       ],
       "score": null,
-      "status": "diagnostic_rendered_but_failed_visual_gate",
+      "status": "diagnostics_rendered_and_inspected_but_visual_gate_failed",
       "evidence": [
+        "evidence/animation/mps_outer_depth_speech_diagnostic.mp4",
         "evidence/audio/mouthseed_depthtest_diagnostic.mp4"
       ]
     }

@@ -1,0 +1,39 @@
+{
+  "audio": "outputs/audio_demo/speech_16k.wav",
+  "curve_file": "outputs/audio_demo/audio_curves.npz",
+  "video": "outputs/audio_demo/gnm_gaussian_outerdepth_speech.mp4",
+  "frame_count": 133,
+  "video_frame_rate": 30.0,
+  "openxr_to_gnm_conversion_seconds": 0.13015295900004276,
+  "gnm_torch_device": "PyTorch MPS / Apple Metal",
+  "gaussian_render_device": "PyTorch MPS / MetalSplat",
+  "frame_latency_p50_ms": 12.6374580013362,
+  "frame_latency_p95_ms": 13.326633799806586,
+  "outer_depth_render_ms_p50": 2.4467499988531927,
+  "outer_depth_render_ms_p95": 2.7220830001169816,
+  "interior_gaussian_visibility": {
+    "method": "GNM sparse 68-point mouth landmarks 48\u201367 convex hull with 3px dilation, depth-tested against per-frame MetalSplat outer-surface accumulated depth at each interior point pixel (3 mm tolerance)",
+    "mean_fraction_inside_lip_aperture": 0.5906874328678839,
+    "mean_fraction_after_outer_depth_test": 0.012047977085571069,
+    "frames": 133
+  },
+  "render_loop_seconds": 1.7107228750010108,
+  "render_loop_fps": 77.74491236631265,
+  "peak_process_rss_bytes": 1597489152,
+  "identity_fixed": true,
+  "pose_source": "separate sinusoidal GNM root yaw; amplitude 0.12 rad",
+  "audio_motion_gains": {
+    "jaw_drop": 3.0,
+    "speech_lip_channels": 1.5
+  },
+  "camera_reference": "view_03.png",
+  "motion_source": "learned Wav2ARKit audio curves mapped to OpenXR and converted by official GNM converter",
+  "appearance_checkpoint": "checkpoints/gnm_gaussian_hair_shell512_mouthseed_fit.pt",
+  "visual_status": "trained GNM-bound appearance diagnostic; must be visually reviewed before acceptance",
+  "limitations": [
+    "offline utterance inference, not streaming",
+    "no ground-truth phoneme alignment available",
+    "head pose is a separate demo curve, not audio-estimated",
+    "mouth articulation quality still requires visual review"
+  ]
+}

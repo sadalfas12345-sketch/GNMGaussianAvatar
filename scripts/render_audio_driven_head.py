@@ -185,6 +185,7 @@ def main() -> None:
     if not writer.isOpened():
         raise RuntimeError("Could not open diagnostic video writer")
     frame_ms = []
+    outer_depth_ms = []
     interior_visible_fraction = []
     interior_depth_visible_fraction = []
     base_opacities = torch.sigmoid(model.raw_opacities.detach()).cpu().numpy()
@@ -230,19 +231,25 @@ def main() -> None:
                 aperture_visible = np.zeros(len(means_i), dtype=bool)
                 valid_ids = np.flatnonzero(inside)
                 aperture_visible[valid_ids] = aperture[projected_y[valid_ids], projected_x[valid_ids]] > 0
-                # Depth-test inner anatomy against the deformed outer GNM
-                # surface. Alpha-composited splats alone otherwise allow
-                # teeth/tongue to leak through sparse cheek coverage.
-                cell_size = 2
-                grid_w = (512 + cell_size - 1) // cell_size
-                grid_h = (512 + cell_size - 1) // cell_size
-                cell_x = np.clip(projected_x // cell_size, 0, grid_w - 1)
-                cell_y = np.clip(projected_y // cell_size, 0, grid_h - 1)
-                cell_id = cell_y * grid_w + cell_x
-                outer = ~interior_gaussians & inside
-                depth_buffer = np.full(grid_w * grid_h, np.inf, np.float32)
-                np.minimum.at(depth_buffer, cell_id[outer], camera_xyz[outer, 2])
-                depth_visible = camera_xyz[:, 2] <= depth_buffer[cell_id] + 0.003
+                # Depth-test inner anatomy against a per-frame MetalSplat
+                # render of only the outer GNM-bound splats. The former
+                # center-only 2px grid could miss the support of cheek splats.
+                outer_start = time.perf_counter()
+                outer_opacity = base_opacities.copy()
+                outer_opacity[interior_gaussians] = 0.0
+                model.raw_opacities.copy_(torch.as_tensor(
+                    np.log(np.clip(outer_opacity, 1e-5, 1-1e-5) /
+                           np.clip(1-outer_opacity, 1e-5, 1)), dtype=torch.float32, device="mps"))
+                outer_aux = render(model, camera, background=background, return_aux=True)
+                outer_depth = outer_aux.depth.detach().cpu().numpy()
+                outer_coverage = (1.0 - outer_aux.final_T).detach().cpu().numpy()
+                outer_depth_ms.append((time.perf_counter() - outer_start) * 1000.0)
+                outer_depth_at_point = np.zeros(len(means_i), dtype=np.float32)
+                outer_coverage_at_point = np.zeros(len(means_i), dtype=np.float32)
+                outer_depth_at_point[valid_ids] = outer_depth[projected_y[valid_ids], projected_x[valid_ids]]
+                outer_coverage_at_point[valid_ids] = outer_coverage[projected_y[valid_ids], projected_x[valid_ids]]
+                surface_present = outer_coverage_at_point > 0.1
+                depth_visible = (~surface_present) | (camera_xyz[:, 2] <= outer_depth_at_point + 0.003)
                 visible = aperture_visible & depth_visible & inside
                 interior_visible_fraction.append(float(np.mean(aperture_visible[interior_gaussians])))
                 interior_depth_visible_fraction.append(float(np.mean(visible[interior_gaussians])))
@@ -276,8 +283,10 @@ def main() -> None:
         "gaussian_render_device": "PyTorch MPS / MetalSplat",
         "frame_latency_p50_ms": float(np.percentile(frame_ms, 50)),
         "frame_latency_p95_ms": float(np.percentile(frame_ms, 95)),
+        "outer_depth_render_ms_p50": float(np.median(outer_depth_ms)) if outer_depth_ms else None,
+        "outer_depth_render_ms_p95": float(np.percentile(outer_depth_ms, 95)) if outer_depth_ms else None,
         "interior_gaussian_visibility": {
-            "method": "GNM sparse 68-point mouth landmarks 48–67 convex hull with 3px dilation, depth-tested against outer GNM-bound Gaussians",
+            "method": "GNM sparse 68-point mouth landmarks 48–67 convex hull with 3px dilation, depth-tested against per-frame MetalSplat outer-surface accumulated depth at each interior point pixel (3 mm tolerance)",
             "mean_fraction_inside_lip_aperture": float(np.mean(interior_visible_fraction)) if interior_visible_fraction else None,
             "mean_fraction_after_outer_depth_test": float(np.mean(interior_depth_visible_fraction)) if interior_depth_visible_fraction else None,
             "frames": len(interior_visible_fraction),

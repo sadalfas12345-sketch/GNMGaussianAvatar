@@ -278,3 +278,25 @@ nearly unchanged. A thresholded dark-hair ROI has 47.2% of profile pixels
 within 15 px of shell centers, compared with 45.9% for uniform sampling; the
 small gain does not close the visible profile coverage gap. No 512px fit was
 run.
+
+## 2026-12-22: finer hair shell and rendered-depth mouth occlusion
+
+A 384³ visual hull was built from the same 8 training views and sampled down
+to the same 8,046 hair Gaussians as the 256³ candidate. Shell generation rose
+from 2.38 s to 6.96 s; the 128×136, 80-step MPS fit reached 29.2849 dB /
+0.95323 SSIM, below the 256³ uniform fit at 29.4098 / 0.95393. The inspected
+front, held-out three-quarter and profile contact has no meaningful visual
+improvement. No full-resolution follow-up was run.
+
+The audio-driven renderer now uses a separate MetalSplat render of the outer
+surface to obtain per-pixel depth before revealing native GNM tooth, gum and
+tongue splats. This replaces the sparse center-only depth grid. It rendered
+133 frames (4.42 s) at 77.74 FPS; total frame latency was 12.64 ms p50 /
+13.33 ms p95, including a 2.45 ms p50 / 2.72 ms p95 outer-depth pass. Peak
+process RSS was 1.60 GB. After the depth filter, only 1.20% of interior
+Gaussians remain visible on average, down from 24.84% with the previous method.
+We inspected the actual video: mouth-area splats remain obvious and the
+teeth/tongue do not articulate cleanly. The short clip exceeds 30 FPS, but its
+visual gate fails and it does not establish a 60-second streaming-audio run.
+The failed clip and machine-readable report are in
+`../evidence/animation/`.
