@@ -88,6 +88,9 @@ def multiview_balanced_sample(
     cell_size: int = 8,
     visibility_cell_size: int = 3,
     depth_tolerance_m: float = 0.004,
+    density_exponent: float = 0.5,
+    uniform_mixture: float = 0.5,
+    aggregation: str = "mean",
 ) -> tuple[np.ndarray, dict[str, float]]:
     """Select a fixed-size shell set, favoring sparse projected regions.
 
@@ -128,12 +131,17 @@ def multiview_balanced_sample(
         cell = (np.floor(v[idx] / cell_size).astype(np.int32) * cols +
                 np.floor(u[idx] / cell_size).astype(np.int32))
         density = np.bincount(cell)
-        weights[idx] += 1.0 / np.sqrt(density[cell])
+        cell_weight = 1.0 / np.maximum(density[cell], 1) ** density_exponent
+        if aggregation == "maximum":
+            weights[idx] = np.maximum(weights[idx], cell_weight)
+        else:
+            weights[idx] += cell_weight
         observations[idx] += 1
-    weights /= np.maximum(observations, 1)
+    if aggregation == "mean":
+        weights /= np.maximum(observations, 1)
     # Retain a uniform component so balancing cannot starve a region that is
     # only weakly represented in one camera or depends on the cell grid.
-    weights = np.where(observations > 0, 0.5 + weights, 0.0)
+    weights = np.where(observations > 0, uniform_mixture + weights, 0.0)
     if np.count_nonzero(weights) < count:
         raise ValueError(f"Only {np.count_nonzero(weights)} shell candidates are visible in training cameras; need {count}")
     rng = np.random.default_rng(seed)
@@ -142,6 +150,9 @@ def multiview_balanced_sample(
         "cell_size_px": int(cell_size),
         "visibility_depth_cell_px": int(visibility_cell_size),
         "visibility_depth_tolerance_m": float(depth_tolerance_m),
+        "density_exponent": float(density_exponent),
+        "uniform_mixture": float(uniform_mixture),
+        "weight_aggregation": aggregation,
         "candidate_depth_buffer_pass_view_count_mean": float(observations.mean()),
         "candidate_weight_p50": float(np.median(weights[weights > 0])),
         "candidate_weight_p95": float(np.quantile(weights[weights > 0], 0.95)),
@@ -156,6 +167,12 @@ def main() -> None:
     parser.add_argument("--min-dark-ratio", type=float, default=0.65)
     parser.add_argument("--sampling-seed", type=int, default=12345)
     parser.add_argument("--sampling-mode", choices=("uniform", "multiview_balanced"), default="uniform")
+    parser.add_argument("--sampling-density-exponent", type=float, default=0.5,
+                        help="Inverse projected cell-density power for multiview_balanced sampling")
+    parser.add_argument("--sampling-uniform-mixture", type=float, default=0.5,
+                        help="Uniform weight added to each observed candidate in multiview_balanced sampling")
+    parser.add_argument("--sampling-weight-aggregation", choices=("mean", "maximum"), default="mean",
+                        help="Combine projected density weights by view mean or maximum")
     parser.add_argument("--output", type=Path, default=Path("outputs/references/hair_shell"))
     args = parser.parse_args()
     start = time.perf_counter()
@@ -259,7 +276,10 @@ def main() -> None:
     if len(candidates) > args.max_points:
         if args.sampling_mode == "multiview_balanced":
             selection, sampling_details = multiview_balanced_sample(
-                candidates, train_paths, records, args.max_points, args.sampling_seed
+                candidates, train_paths, records, args.max_points, args.sampling_seed,
+                density_exponent=args.sampling_density_exponent,
+                uniform_mixture=args.sampling_uniform_mixture,
+                aggregation=args.sampling_weight_aggregation,
             )
         else:
             selection = np.random.default_rng(args.sampling_seed).choice(

@@ -123,7 +123,12 @@
         "evidence/appearance/dense_skin_512_three_views.png",
         "evidence/appearance/dense_skin_512_scale_sweep.png",
         "evidence/appearance/sh_degree1_vs_3_proxy_three_views.png",
-        "evidence/appearance/hair_sh_dc_only_comparison.png"
+        "evidence/appearance/hair_sh_dc_only_comparison.png",
+        "evidence/appearance/hair_shell_8k_16k_32k_proxy.png",
+        "evidence/appearance/hair_shell32k_sampling_proxy.png",
+        "evidence/appearance/hair_shell32k_sampling_power_proxy.png",
+        "evidence/appearance/hair_shell32k_mean_vs_max_weights.png",
+        "evidence/appearance/hair_sh_half_comparison.png"
       ],
       "pilot_results": {
         "backend": "MetalSplat / PyTorch MPS",
@@ -780,7 +785,58 @@
           ],
           "intervention": "Set the last 8,046 hair Gaussians SH non-DC coefficients to zero, then separately halved them.",
           "visual_review": "Zeroing removed some colored variation but produced severe white holes; halving produced white edge gaps. Retain full fitted hair SH; this is a diagnostic only, no passing score.",
-          "comparison": "evidence/appearance/hair_sh_dc_only_comparison.png"
+          "comparison": "evidence/appearance/hair_sh_dc_only_comparison.png",
+          "halved_comparison": "evidence/appearance/hair_sh_half_comparison.png"
+        },
+        "profile_hair_shell_sampling_32k": {
+          "proxy_resolution": [
+            128,
+            136
+          ],
+          "training_iterations": 80,
+          "train_views": 8,
+          "held_out_view": "view_04.png",
+          "uniform_256_8046": {
+            "total_gaussians": 34747,
+            "holdout_psnr_db": 29.2267456055,
+            "holdout_ssim": 0.9526978135
+          },
+          "uniform_256_16092": {
+            "total_gaussians": 42793,
+            "holdout_psnr_db": 29.5543823242,
+            "holdout_ssim": 0.9541987777
+          },
+          "uniform_384_32184": {
+            "total_gaussians": 58885,
+            "holdout_psnr_db": 29.3469524384,
+            "holdout_ssim": 0.9533973336
+          },
+          "balanced_mean_384_32184": {
+            "density_exponent": 0.5,
+            "uniform_mixture": 0.5,
+            "holdout_psnr_db": 29.3673915863,
+            "holdout_ssim": 0.9520323277
+          },
+          "sparse_mean_384_32184": {
+            "density_exponent": 1.5,
+            "uniform_mixture": 0.0,
+            "holdout_psnr_db": 29.1425247192,
+            "holdout_ssim": 0.9498203993
+          },
+          "sparse_max_384_32184": {
+            "density_exponent": 1.5,
+            "uniform_mixture": 0.0,
+            "aggregation": "maximum across camera views",
+            "holdout_psnr_db": 29.2694129944,
+            "holdout_ssim": 0.9507796168
+          },
+          "visual_review": "Inspected front, three-quarter and profile images for uniform, mean-balanced and maximum-weight shell samples. Raising the shell budget and changing projection-density weights did not visibly fix the profile bun or scalp artifacts. No 512px follow-up; sampling changes rejected as the cause.",
+          "evidence": [
+            "evidence/appearance/hair_shell_8k_16k_32k_proxy.png",
+            "evidence/appearance/hair_shell32k_sampling_proxy.png",
+            "evidence/appearance/hair_shell32k_sampling_power_proxy.png",
+            "evidence/appearance/hair_shell32k_mean_vs_max_weights.png"
+          ]
         }
       }
     },
