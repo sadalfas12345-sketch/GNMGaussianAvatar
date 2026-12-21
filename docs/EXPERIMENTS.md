@@ -116,6 +116,13 @@ scale at 0.4. It reached 28.74 dB / 0.9418 SSIM on the same held-out view in
 3.77 s with 765 MB peak RSS. The fuller scalp still has ear/face dots and the
 under-jaw gap, so no 512px follow-up was run.
 
+To check scan-order sampling alias, the visual-hull cap was changed to a
+reproducible seeded uniform sample, keeping the count effectively the same
+(8,047 to 8,046 hair splats). Its matched 80-step 128px fit scored 28.71 dB /
+0.9417 SSIM on the same holdout, versus 28.74 dB / 0.9418 for the linear
+sample. The inspected profile looks effectively unchanged: ear and face dots
+plus the under-jaw gap remain. Scan-order sampling is not the primary defect.
+
 The next appearance iteration needs a better coverage/visibility model for
 the shell and scalp boundary before more full-resolution fits. Increasing
 Gaussian count alone is not justified by these results.

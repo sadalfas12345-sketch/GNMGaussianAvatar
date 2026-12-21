@@ -218,6 +218,22 @@
           "five_state_render_seconds": 0.2532227089996013,
           "visual_review": "Hair coverage is somewhat fuller, but the ear and face show stronger dots and the under-jaw gap remains. Reject; increasing shell scale alone does not fix the attachment/coverage issue."
         },
+        "seeded_uniform_shell_sampling": {
+          "backend": "MetalSplat / PyTorch MPS",
+          "training_resolution": [128, 136],
+          "gaussian_count": 34747,
+          "hair_shell_gaussian_count": 8046,
+          "iterations": 80,
+          "sampling_seed": 12345,
+          "hair_scale_factor": 1.0,
+          "holdout_view": "view_04.png",
+          "holdout_psnr_db": 28.713905334472656,
+          "holdout_ssim": 0.9417241215705872,
+          "training_seconds": 3.7507194159998107,
+          "peak_process_rss_bytes": 765476864,
+          "five_state_render_seconds": 0.25724841699957324,
+          "visual_review": "The seeded sample removes scan-order determinism but produces nearly the same visible ear/face dots and under-jaw gap as the linear sample. The holdout metrics also remain effectively unchanged. This sampling change does not fix appearance."
+        },
         "512px_followup": {
           "backend": "MetalSplat / PyTorch MPS",
           "training_resolution": [512, 545],
@@ -238,6 +254,11 @@
           "evidence/appearance/oriented_hair_proxy128_alloffset_report.json",
           "evidence/appearance/oriented_hair_proxy128_scale1_report.json",
           "evidence/appearance/oriented_hair_proxy128_scale1_deformation_report.json",
+          "evidence/appearance/hair_shell_random_r256_report.json",
+          "evidence/appearance/hair_shell_random_proxy128_report.json",
+          "evidence/appearance/hair_shell_random_proxy128_deformation_report.json",
+          "evidence/appearance/hair_shell_random_sampling_profile.png",
+          "evidence/appearance/hair_shell_sampling_overlay_comparison.png",
           "evidence/appearance/oriented_hair512_dark_surface_report.json",
           "evidence/appearance/oriented_hair512_deformation_render_report.json",
           "evidence/appearance/oriented_hair_surface_comparison.png"

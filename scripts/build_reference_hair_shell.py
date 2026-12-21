@@ -85,6 +85,7 @@ def main() -> None:
     parser.add_argument("--holdout", default="view_04.png")
     parser.add_argument("--max-points", type=int, default=10000)
     parser.add_argument("--min-dark-ratio", type=float, default=0.65)
+    parser.add_argument("--sampling-seed", type=int, default=12345)
     parser.add_argument("--output", type=Path, default=Path("outputs/references/hair_shell"))
     args = parser.parse_args()
     start = time.perf_counter()
@@ -153,7 +154,14 @@ def main() -> None:
     candidates = surface_points[candidate_mask]
     candidate_normals = surface_normals[candidate_mask]
     if len(candidates) > args.max_points:
-        selection = np.linspace(0, len(candidates) - 1, args.max_points).round().astype(int)
+        # Surface points are stored in lexicographic voxel order. Uniformly
+        # stepping through that order aliases into scan bands, which can leave
+        # visible holes after the later multiview hair-color filter. Use a
+        # seeded sample so the same capped point set is reproducible.
+        selection = np.random.default_rng(args.sampling_seed).choice(
+            len(candidates), size=args.max_points, replace=False
+        )
+        selection.sort()
         candidates = candidates[selection]
         candidate_normals = candidate_normals[selection]
     # The conservative visual hull also contains facial skin wherever the
@@ -241,6 +249,8 @@ def main() -> None:
         "hair_gaussian_count": int(len(candidates)), "maximum_count": args.max_points,
         "multiview_dark_hair_samples_retained": int(np.sum(hair_color_mask)),
         "multiview_dark_ratio_threshold": args.min_dark_ratio,
+        "candidate_sampling": "seeded uniform sample before multiview dark-hair filtering",
+        "sampling_seed": args.sampling_seed,
         "mean_shell_offset_m": float(np.linalg.norm(local_offsets, axis=1).mean()) if len(local_offsets) else None,
         "p95_shell_offset_m": float(np.quantile(np.linalg.norm(local_offsets, axis=1), 0.95)) if len(local_offsets) else None,
         "hair_local_scales_m": [0.004, 0.0025, 0.0008],

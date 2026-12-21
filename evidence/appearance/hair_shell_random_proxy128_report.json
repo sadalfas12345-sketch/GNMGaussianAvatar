@@ -1,0 +1,145 @@
+{
+  "host": "Apple M5 16 GB",
+  "backend": "MetalSplat / PyTorch MPS",
+  "iterations": 80,
+  "resolution": [
+    128,
+    136
+  ],
+  "gaussian_count": 34747,
+  "hair_shell_gaussian_count": 8046,
+  "hair_binding": "outputs/references/hair_shell_random_r256/hair_attachment.npz",
+  "training_views": [
+    "view_00.png",
+    "view_01.png",
+    "view_02.png",
+    "view_03.png",
+    "view_05.png",
+    "view_06.png",
+    "view_07.png",
+    "view_08.png"
+  ],
+  "held_out_view": "view_04.png",
+  "optimized_parameters": [
+    "per-Gaussian RGB",
+    "opacity",
+    "bounded local-frame center offsets",
+    "bounded Gaussian scales"
+  ],
+  "initial_gaussian_scale_factor": 0.4,
+  "initial_scalp_scale_factor": 0.65,
+  "initial_hair_scale_factor": 1.0,
+  "maximum_center_offset_m": 0.03,
+  "offset_mode": "all",
+  "movable_center_count": 34747,
+  "movable_center_fraction": 1.0,
+  "offset_regularization": 20.0,
+  "scale_regularization": 0.25,
+  "scale_log_bound": 0.7,
+  "views_per_step": 8,
+  "mean_center_offset_m": 0.007398861926048994,
+  "p95_center_offset_m": 0.018118787556886673,
+  "max_center_offset_m": 0.030000004917383194,
+  "fixed_parameters": [
+    "GNM identity",
+    "GNM topology",
+    "triangle attachments",
+    "quaternions"
+  ],
+  "training_seconds": 3.7507194159998107,
+  "loss_samples": [
+    {
+      "step": 1,
+      "loss": 0.07539971172809601
+    },
+    {
+      "step": 26,
+      "loss": 0.03165344148874283
+    },
+    {
+      "step": 51,
+      "loss": 0.025589918717741966
+    },
+    {
+      "step": 76,
+      "loss": 0.022788850590586662
+    },
+    {
+      "step": 80,
+      "loss": 0.022496890276670456
+    }
+  ],
+  "view_metrics": {
+    "view_00.png": {
+      "psnr_db": 29.410511016845703,
+      "ssim": 0.9375737309455872
+    },
+    "view_01.png": {
+      "psnr_db": 27.23834228515625,
+      "ssim": 0.9132893681526184
+    },
+    "view_02.png": {
+      "psnr_db": 32.058929443359375,
+      "ssim": 0.9611660838127136
+    },
+    "view_03.png": {
+      "psnr_db": 29.920883178710938,
+      "ssim": 0.9460527300834656
+    },
+    "view_04.png": {
+      "psnr_db": 28.713905334472656,
+      "ssim": 0.9417241215705872
+    },
+    "view_05.png": {
+      "psnr_db": 23.023120880126953,
+      "ssim": 0.9082515835762024
+    },
+    "view_06.png": {
+      "psnr_db": 28.543354034423828,
+      "ssim": 0.9154292345046997
+    },
+    "view_07.png": {
+      "psnr_db": 28.903759002685547,
+      "ssim": 0.9341539740562439
+    },
+    "view_08.png": {
+      "psnr_db": 32.82402420043945,
+      "ssim": 0.9624115228652954
+    }
+  },
+  "train_mean_psnr_db": 28.990365505218506,
+  "holdout_psnr_db": 28.713905334472656,
+  "holdout_ssim": 0.9417241215705872,
+  "gaussians_with_multiview_color_observation": 19272,
+  "mean_training_views_observing_gaussian": 1.928713270210378,
+  "visibility_method": "camera-facing check plus 3px cell depth buffer; 4mm depth tolerance",
+  "foreground_method": "largest background-difference contour after Lab-distance threshold 10 and 5px close; unobserved splats start at opacity 0.08",
+  "visible_color_samples_by_view": {
+    "view_00.png": 5959,
+    "view_01.png": 7677,
+    "view_02.png": 9648,
+    "view_03.png": 9758,
+    "view_05.png": 8955,
+    "view_06.png": 5932,
+    "view_07.png": 9536,
+    "view_08.png": 9552
+  },
+  "occluded_front_facing_samples_by_view": {
+    "view_00.png": 9251,
+    "view_01.png": 9935,
+    "view_02.png": 9788,
+    "view_03.png": 10624,
+    "view_05.png": 9678,
+    "view_06.png": 10169,
+    "view_07.png": 10313,
+    "view_08.png": 9540
+  },
+  "peak_process_rss_bytes": 765476864,
+  "checkpoint": "checkpoints/gnm_gaussian_hair_shell_random_proxy128.pt",
+  "limits": [
+    "appearance fit requires independent visual acceptance",
+    "visual-hull hair shell only approximates silhouette and visible color",
+    "no high-frequency appearance score",
+    "not a final realism result"
+  ]
+}
