@@ -123,6 +123,18 @@ reproducible seeded uniform sample, keeping the count effectively the same
 sample. The inspected profile looks effectively unchanged: ear and face dots
 plus the under-jaw gap remain. Scan-order sampling is not the primary defect.
 
+The shared visible skin samples showed view-dependent color variation. A
+robust per-channel affine fit to `view_00.png` was tested on the same 128px
+proxy using only GNM skin triangles to estimate transforms. Across 27 view
+pairs, median shared-skin RGB delta increased from 0.0510 to 0.0541; median
+pairwise mean delta rose from 0.0687 to 0.0709. Median pairwise p95 delta
+slightly decreased from 0.1961 to 0.1923. Raw held-out `view_04.png` fell from
+28.71 dB / 0.9417 SSIM to 27.97 dB / 0.9364 SSIM. The profile render became
+darker without fixing the dots or jaw gap. This global affine normalization
+is rejected; the color variation is not a simple per-view exposure offset.
+The per-view transforms and visual comparison are in
+`../evidence/appearance/color_normalization_*`.
+
 The next appearance iteration needs a better coverage/visibility model for
 the shell and scalp boundary before more full-resolution fits. Increasing
 Gaussian count alone is not justified by these results.

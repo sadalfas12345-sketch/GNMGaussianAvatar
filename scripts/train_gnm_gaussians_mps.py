@@ -45,6 +45,84 @@ def matrix_to_quaternion(m: torch.Tensor) -> torch.Tensor:
     return torch.nn.functional.normalize(quat, dim=-1)
 
 
+def fit_view_color_affines(
+    sampled_by_view: dict[str, np.ndarray],
+    base_count: int,
+    reference_view: str,
+    sample_mask: np.ndarray | None = None,
+) -> dict[str, np.ndarray]:
+    """Estimate robust per-view, per-channel affine maps to shared GNM samples."""
+    names = sorted(sampled_by_view)
+    observations = np.stack([sampled_by_view[name][:base_count][sample_mask]
+                             if sample_mask is not None else sampled_by_view[name][:base_count]
+                             for name in names], axis=0)
+    transforms = {name: np.stack((np.ones(3), np.zeros(3)), axis=0).astype(np.float32)
+                  for name in names}
+    ref_i = names.index(reference_view)
+    for channel in range(3):
+        values = observations[..., channel]
+        valid_columns = np.any(np.isfinite(values), axis=0)
+        latent = np.full(values.shape[1], np.nan, np.float32)
+        latent[valid_columns] = np.nanmedian(values[:, valid_columns], axis=0)
+        for _ in range(12):
+            for view_i, name in enumerate(names):
+                if view_i == ref_i:
+                    continue
+                valid = np.isfinite(values[view_i]) & np.isfinite(latent)
+                x, y = latent[valid], values[view_i, valid]
+                if len(x) < 100:
+                    continue
+                weights = np.ones_like(x)
+                slope, bias = 1.0, 0.0
+                for _ in range(5):
+                    design = np.stack((x, np.ones_like(x)), axis=1)
+                    root = np.sqrt(weights)
+                    slope, bias = np.linalg.lstsq(design * root[:, None], y * root, rcond=None)[0]
+                    residual = y - (slope * x + bias)
+                    scale = max(float(np.median(np.abs(residual))) * 1.4826, 1.0 / 255.0)
+                    weights = np.minimum(1.0, 1.5 * scale / np.maximum(np.abs(residual), 1e-8))
+                transforms[name][0, channel] = np.clip(slope, 0.5, 2.0)
+                transforms[name][1, channel] = np.clip(bias, -0.25, 0.25)
+            corrected = np.stack([
+                (values[i] - transforms[name][1, channel]) / transforms[name][0, channel]
+                for i, name in enumerate(names)
+            ])
+            valid_columns = np.any(np.isfinite(corrected), axis=0)
+            latent = np.full(corrected.shape[1], np.nan, np.float32)
+            latent[valid_columns] = np.nanmedian(corrected[:, valid_columns], axis=0)
+    return transforms
+
+
+def color_consistency_metrics(
+    sampled_by_view: dict[str, np.ndarray],
+    base_count: int,
+    sample_mask: np.ndarray | None = None,
+) -> dict[str, float]:
+    pair_medians, pair_means, pair_p95 = [], [], []
+    names = sorted(sampled_by_view)
+    for left_i, left_name in enumerate(names):
+        left = sampled_by_view[left_name][:base_count]
+        if sample_mask is not None:
+            left = left[sample_mask]
+        for right_name in names[left_i + 1:]:
+            right = sampled_by_view[right_name][:base_count]
+            if sample_mask is not None:
+                right = right[sample_mask]
+            common = np.isfinite(left[:, 0]) & np.isfinite(right[:, 0])
+            if int(common.sum()) < 100:
+                continue
+            delta = np.abs(left[common] - right[common])
+            pair_medians.append(float(np.median(delta)))
+            pair_means.append(float(delta.mean()))
+            pair_p95.append(float(np.quantile(delta, 0.95)))
+    return {
+        "view_pair_count": len(pair_medians),
+        "median_pair_median_absolute_rgb_delta": float(np.median(pair_medians)),
+        "median_pair_mean_absolute_rgb_delta": float(np.median(pair_means)),
+        "median_pair_p95_absolute_rgb_delta": float(np.median(pair_p95)),
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--iterations", type=int, default=300)
@@ -61,6 +139,7 @@ def main() -> None:
     parser.add_argument("--views-per-step", type=int, default=1)
     parser.add_argument("--holdout", type=str, default="view_06.png")
     parser.add_argument("--hair-binding", type=Path)
+    parser.add_argument("--normalize-multiview-color", action="store_true")
     parser.add_argument("--output", type=Path, default=Path("outputs/appearance_lowres"))
     parser.add_argument("--checkpoint", type=Path, default=Path("checkpoints/gnm_gaussian_lowres.pt"))
     args = parser.parse_args()
@@ -119,6 +198,7 @@ def main() -> None:
     paths = sorted(Path("assets/references/expanded").glob("view_*.png"))
     width = int(args.width)
     data = {}
+    raw_targets = {}
     for path in paths:
         image = Image.open(path).convert("RGB")
         src_w, src_h = image.size
@@ -153,6 +233,7 @@ def main() -> None:
         if contours:
             cv2.drawContours(foreground, [max(contours, key=cv2.contourArea)], -1, 1, -1)
         data[path.name] = (cam, target, bg, foreground)
+        raw_targets[path.name] = target_np
 
     # Initialize RGB by sampling GNM-bound points only from front-facing
     # triangles, then average valid surface observations across training views.
@@ -165,6 +246,7 @@ def main() -> None:
     color_count = np.zeros(len(means), np.float64)
     visible_count_by_view: dict[str, int] = {}
     occluded_by_view: dict[str, int] = {}
+    sampled_color_by_view: dict[str, np.ndarray] = {}
     train_names = [p.name for p in paths if p.name != args.holdout]
     if args.holdout not in data or len(train_names) < 2:
         raise ValueError("Holdout view missing or too few training views")
@@ -206,12 +288,65 @@ def main() -> None:
         target_np = target.cpu().numpy()
         ids = np.flatnonzero(visible)
         x, y = np.rint(uv[ids, 0]).astype(int), np.rint(uv[ids, 1]).astype(int)
-        color_sum[ids] += target_np[y, x]
+        sampled_rgb = target_np[y, x]
+        view_color = np.full((len(means), 3), np.nan, np.float32)
+        view_color[ids] = sampled_rgb
+        sampled_color_by_view[name] = view_color
+        color_sum[ids] += sampled_rgb
         color_count[ids] += 1
+    skin_triangles = gnm.triangle_indices_for_group("skin")
+    base_skin_mask = np.isin(binding_ids[:base_count], skin_triangles)
+    raw_consistency_summary = color_consistency_metrics(
+        sampled_color_by_view, base_count, base_skin_mask
+    )
+    normalization_transforms = {}
+    normalized_consistency_summary = raw_consistency_summary
+    if args.normalize_multiview_color:
+        reference_view = "view_00.png"
+        if reference_view not in sampled_color_by_view:
+            raise ValueError("Color normalization requires view_00.png as a training anchor")
+        normalization_transforms = fit_view_color_affines(
+            sampled_color_by_view, base_count, reference_view, base_skin_mask
+        )
+        for name, transform in normalization_transforms.items():
+            gain, bias = transform[0], transform[1]
+            sampled = sampled_color_by_view[name]
+            valid = np.isfinite(sampled[:, 0])
+            sampled[valid] = np.clip((sampled[valid] - bias) / gain, 0.0, 1.0)
+            cam, _, bg, foreground = data[name]
+            image = raw_targets[name].copy()
+            fg = foreground.astype(bool)
+            image[fg] = np.clip((image[fg] - bias) / gain, 0.0, 1.0)
+            data[name] = (cam, torch.as_tensor(image, dtype=torch.float32, device="mps"), bg, foreground)
+        normalized_consistency_summary = color_consistency_metrics(
+            sampled_color_by_view, base_count, base_skin_mask
+        )
+        color_sum.fill(0.0)
+        color_count.fill(0.0)
+        for sampled in sampled_color_by_view.values():
+            valid = np.isfinite(sampled[:, 0])
+            color_sum[valid] += sampled[valid]
+            color_count[valid] += 1
+    # Measure whether the same attached surface sample receives materially
+    # different RGB in different calibrated views before considering a
+    # view-normalization transform. This is diagnostic evidence, not a score.
+    view_color_consistency = {}
+    sampled_views = sorted(sampled_color_by_view)
+    for left_i, left_name in enumerate(sampled_views):
+        left = sampled_color_by_view[left_name]
+        for right_name in sampled_views[left_i + 1:]:
+            right = sampled_color_by_view[right_name]
+            common = np.isfinite(left[:, 0]) & np.isfinite(right[:, 0])
+            delta = np.abs(left[common] - right[common])
+            view_color_consistency[f"{left_name}|{right_name}"] = {
+                "shared_gaussians": int(common.sum()),
+                "median_absolute_rgb_delta": float(np.median(delta)),
+                "p95_absolute_rgb_delta": float(np.quantile(delta, 0.95)),
+                "mean_absolute_rgb_delta": float(delta.mean()),
+            }
     fallback = np.asarray([0.58, 0.36, 0.28], np.float32)
     initial_colors = np.where(color_count[:, None] > 0, color_sum / np.maximum(color_count[:, None], 1), fallback)
     initial_colors = np.clip(initial_colors, 0.01, 0.99).astype(np.float32)
-    skin_triangles = gnm.triangle_indices_for_group("skin")
     is_skin = np.isin(binding_ids, skin_triangles)
     luminance = initial_colors @ np.asarray([0.2126, 0.7152, 0.0722], np.float32)
     dark_skin_np = is_skin & (luminance < 0.34) & (color_count > 0)
@@ -279,13 +414,19 @@ def main() -> None:
     training_seconds = time.perf_counter() - start
 
     metrics = {}
+    normalized_target_metrics = {}
     for name, (cam, target, bg, _) in data.items():
         with torch.no_grad():
             pred = render(model, cam, background=bg).clamp(0, 1)
-            metrics[name] = {"psnr_db": float(psnr(pred, target).cpu()), "ssim": float(ssim(pred, target).cpu())}
+            raw_target = torch.as_tensor(raw_targets[name], dtype=torch.float32, device="mps")
+            metrics[name] = {"psnr_db": float(psnr(pred, raw_target).cpu()), "ssim": float(ssim(pred, raw_target).cpu())}
+            normalized_target_metrics[name] = {
+                "psnr_db": float(psnr(pred, target).cpu()),
+                "ssim": float(ssim(pred, target).cpu()),
+            }
             arr = (pred.cpu().numpy() * 255).astype(np.uint8)
             Image.fromarray(arr).save(output / f"{Path(name).stem}_render.png")
-            Image.fromarray((target.cpu().numpy() * 255).astype(np.uint8)).save(output / f"{Path(name).stem}_target.png")
+            Image.fromarray((raw_targets[name] * 255).astype(np.uint8)).save(output / f"{Path(name).stem}_target.png")
     # Express learned center displacements in the attachment's neutral local
     # frame. The frame rotates with the bound GNM triangle at runtime.
     tri_t = neutral_t[faces[torch.as_tensor(binding_ids, device="mps")]]
@@ -327,6 +468,7 @@ def main() -> None:
         "fixed_parameters": ["GNM identity", "GNM topology", "triangle attachments", "quaternions"],
         "training_seconds": training_seconds, "loss_samples": losses,
         "view_metrics": metrics,
+        "normalized_training_target_metrics": normalized_target_metrics,
         "train_mean_psnr_db": float(np.mean([metrics[n]["psnr_db"] for n in train_names])),
         "holdout_psnr_db": metrics[args.holdout]["psnr_db"],
         "holdout_ssim": metrics[args.holdout]["ssim"],
@@ -336,6 +478,17 @@ def main() -> None:
         "foreground_method": "largest background-difference contour after Lab-distance threshold 10 and 5px close; unobserved splats start at opacity 0.08",
         "visible_color_samples_by_view": visible_count_by_view,
         "occluded_front_facing_samples_by_view": occluded_by_view,
+        "shared_surface_color_consistency": view_color_consistency,
+        "multiview_color_normalization": {
+            "enabled": bool(args.normalize_multiview_color),
+            "reference_view": "view_00.png" if args.normalize_multiview_color else None,
+            "per_view_rgb_gain_and_bias": {
+                name: {"gain": value[0].tolist(), "bias": value[1].tolist()}
+                for name, value in normalization_transforms.items()
+            },
+            "before": raw_consistency_summary,
+            "after": normalized_consistency_summary,
+        },
         "peak_process_rss_bytes": int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss),
         "checkpoint": str(args.checkpoint),
         "limits": ["appearance fit requires independent visual acceptance", "visual-hull hair shell only approximates silhouette and visible color", "no high-frequency appearance score", "not a final realism result"],

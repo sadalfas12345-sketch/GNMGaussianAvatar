@@ -1,0 +1,37 @@
+{
+  "checkpoint": "checkpoints/gnm_gaussian_color_normalized_skin_proxy128.pt",
+  "width": 512,
+  "height": 545,
+  "gaussian_count": 34747,
+  "device": "PyTorch MPS / MetalSplat",
+  "camera_view": "view_06.png",
+  "states": {
+    "neutral": {
+      "rendered": "outputs/appearance/color_normalized_skin_proxy128/profile_render/neutral.png",
+      "max_vertex_displacement_m": 3.161013495400766e-08
+    },
+    "smile": {
+      "rendered": "outputs/appearance/color_normalized_skin_proxy128/profile_render/smile.png",
+      "max_vertex_displacement_m": 0.01484094001352787
+    },
+    "jaw_open": {
+      "rendered": "outputs/appearance/color_normalized_skin_proxy128/profile_render/jaw_open.png",
+      "max_vertex_displacement_m": 0.025233501568436623
+    },
+    "blink": {
+      "rendered": "outputs/appearance/color_normalized_skin_proxy128/profile_render/blink.png",
+      "max_vertex_displacement_m": 0.006184456404298544
+    },
+    "asymmetric": {
+      "rendered": "outputs/appearance/color_normalized_skin_proxy128/profile_render/asymmetric.png",
+      "max_vertex_displacement_m": 0.014102199114859104
+    }
+  },
+  "render_seconds_for_five_states": 0.24460895900028845,
+  "appearance_origin": "trained MetalSplat GNM-bound checkpoint",
+  "checkpoint_training_resolution": [
+    128,
+    136
+  ],
+  "validation_scope": "native GNM control and attached Gaussian appearance smoke test; not an appearance pass"
+}

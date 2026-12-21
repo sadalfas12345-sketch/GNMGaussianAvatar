@@ -234,6 +234,36 @@
           "five_state_render_seconds": 0.25724841699957324,
           "visual_review": "The seeded sample removes scan-order determinism but produces nearly the same visible ear/face dots and under-jaw gap as the linear sample. The holdout metrics also remain effectively unchanged. This sampling change does not fix appearance."
         },
+        "affine_multiview_color_normalization": {
+          "backend": "MetalSplat / PyTorch MPS",
+          "training_resolution": [128, 136],
+          "gaussian_count": 34747,
+          "iterations": 80,
+          "training_seconds": 3.7539759169994795,
+          "peak_process_rss_bytes": 774864896,
+          "reference_view": "view_00.png",
+          "median_shared_skin_pair_rgb_delta_before": 0.05098041146993637,
+          "median_shared_skin_pair_rgb_delta_after": 0.05410069227218628,
+          "median_pair_mean_skin_rgb_delta_before": 0.06868850439786911,
+          "median_pair_mean_skin_rgb_delta_after": 0.07093977928161621,
+          "median_pair_p95_skin_rgb_delta_before": 0.19607844948768616,
+          "median_pair_p95_skin_rgb_delta_after": 0.19225585460662842,
+          "holdout_view": "view_04.png",
+          "holdout_raw_psnr_db": 27.966793060302734,
+          "holdout_raw_ssim": 0.936440110206604,
+          "matched_unnormalized_holdout_psnr_db": 28.713905334472656,
+          "matched_unnormalized_holdout_ssim": 0.9417241215705872,
+          "profile_raw_view_metrics": {
+            "psnr_db": 26.655109405517578,
+            "ssim": 0.855343759059906
+          },
+          "profile_affine_normalized_target_metrics": {
+            "psnr_db": 27.609100341796875,
+            "ssim": 0.8874989151954651
+          },
+          "five_state_render_seconds": 0.24460895900028845,
+          "visual_review": "Skin-only normalization reduced median pairwise p95 RGB variation slightly, but increased median and mean shared-skin RGB disagreement. Raw holdout PSNR/SSIM fell from 28.71/0.9417 to 27.97/0.9364. The profile looks darker; skin dots and under-jaw gap remain. Reject this affine normalization."
+        },
         "512px_followup": {
           "backend": "MetalSplat / PyTorch MPS",
           "training_resolution": [512, 545],
@@ -259,6 +289,9 @@
           "evidence/appearance/hair_shell_random_proxy128_deformation_report.json",
           "evidence/appearance/hair_shell_random_sampling_profile.png",
           "evidence/appearance/hair_shell_sampling_overlay_comparison.png",
+          "evidence/appearance/color_normalization_proxy128_report.json",
+          "evidence/appearance/color_normalization_proxy128_deformation_report.json",
+          "evidence/appearance/color_normalization_profile_comparison.png",
           "evidence/appearance/oriented_hair512_dark_surface_report.json",
           "evidence/appearance/oriented_hair512_deformation_render_report.json",
           "evidence/appearance/oriented_hair_surface_comparison.png"
