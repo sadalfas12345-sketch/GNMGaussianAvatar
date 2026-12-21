@@ -79,6 +79,75 @@ def point_triangle_attachment(points: np.ndarray, vertices: np.ndarray, faces: n
     return ids.astype(np.int32), bary.astype(np.float32), local_offsets.astype(np.float32)
 
 
+def multiview_balanced_sample(
+    points: np.ndarray,
+    paths: list[Path],
+    records: dict,
+    count: int,
+    seed: int,
+    cell_size: int = 8,
+    visibility_cell_size: int = 3,
+    depth_tolerance_m: float = 0.004,
+) -> tuple[np.ndarray, dict[str, float]]:
+    """Select a fixed-size shell set, favoring sparse projected regions.
+
+    This redistributes the existing shell budget across training-camera image
+    coverage. It does not add Gaussians. Per-view image cells are scored by
+    inverse square-root candidate density, so an area represented by few
+    surface samples receives more sampling weight. A small-cell depth buffer
+    removes candidates hidden behind nearer shell samples in each view.
+    """
+    weights = np.zeros(len(points), np.float64)
+    observations = np.zeros(len(points), np.int16)
+    for path in paths:
+        record = records[path.name]
+        image = np.asarray(Image.open(path).convert("RGB"))
+        height, width = image.shape[:2]
+        K = np.asarray(record["camera_matrix"], np.float32)
+        R, _ = cv2.Rodrigues(np.asarray(record["rotation_vector"], np.float32))
+        t = np.asarray(record["translation_vector"], np.float32)
+        xyz = points @ R.T + t
+        z = xyz[:, 2]
+        u = K[0, 0] * xyz[:, 0] / np.maximum(z, 1e-6) + K[0, 2]
+        v = K[1, 1] * xyz[:, 1] / np.maximum(z, 1e-6) + K[1, 2]
+        valid = (z > 0.05) & (u >= 0) & (u < width) & (v >= 0) & (v < height)
+        idx = np.flatnonzero(valid)
+        if not len(idx):
+            continue
+        vis_cols = (width + visibility_cell_size - 1) // visibility_cell_size
+        vis_cell = (np.floor(v[idx] / visibility_cell_size).astype(np.int32) * vis_cols +
+                    np.floor(u[idx] / visibility_cell_size).astype(np.int32))
+        nearest_depth = np.full(vis_cols * ((height + visibility_cell_size - 1) // visibility_cell_size),
+                                np.inf, np.float32)
+        np.minimum.at(nearest_depth, vis_cell, z[idx])
+        front = z[idx] <= nearest_depth[vis_cell] + depth_tolerance_m
+        idx = idx[front]
+        if not len(idx):
+            continue
+        cols = (width + cell_size - 1) // cell_size
+        cell = (np.floor(v[idx] / cell_size).astype(np.int32) * cols +
+                np.floor(u[idx] / cell_size).astype(np.int32))
+        density = np.bincount(cell)
+        weights[idx] += 1.0 / np.sqrt(density[cell])
+        observations[idx] += 1
+    weights /= np.maximum(observations, 1)
+    # Retain a uniform component so balancing cannot starve a region that is
+    # only weakly represented in one camera or depends on the cell grid.
+    weights = np.where(observations > 0, 0.5 + weights, 0.0)
+    if np.count_nonzero(weights) < count:
+        raise ValueError(f"Only {np.count_nonzero(weights)} shell candidates are visible in training cameras; need {count}")
+    rng = np.random.default_rng(seed)
+    selected = rng.choice(len(points), size=count, replace=False, p=weights / weights.sum())
+    return np.sort(selected), {
+        "cell_size_px": int(cell_size),
+        "visibility_depth_cell_px": int(visibility_cell_size),
+        "visibility_depth_tolerance_m": float(depth_tolerance_m),
+        "candidate_depth_buffer_pass_view_count_mean": float(observations.mean()),
+        "candidate_weight_p50": float(np.median(weights[weights > 0])),
+        "candidate_weight_p95": float(np.quantile(weights[weights > 0], 0.95)),
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--resolution", type=int, default=128)
@@ -86,6 +155,7 @@ def main() -> None:
     parser.add_argument("--max-points", type=int, default=10000)
     parser.add_argument("--min-dark-ratio", type=float, default=0.65)
     parser.add_argument("--sampling-seed", type=int, default=12345)
+    parser.add_argument("--sampling-mode", choices=("uniform", "multiview_balanced"), default="uniform")
     parser.add_argument("--output", type=Path, default=Path("outputs/references/hair_shell"))
     args = parser.parse_args()
     start = time.perf_counter()
@@ -153,17 +223,6 @@ def main() -> None:
     candidate_mask = hair_region & (distance > 0.003)
     candidates = surface_points[candidate_mask]
     candidate_normals = surface_normals[candidate_mask]
-    if len(candidates) > args.max_points:
-        # Surface points are stored in lexicographic voxel order. Uniformly
-        # stepping through that order aliases into scan bands, which can leave
-        # visible holes after the later multiview hair-color filter. Use a
-        # seeded sample so the same capped point set is reproducible.
-        selection = np.random.default_rng(args.sampling_seed).choice(
-            len(candidates), size=args.max_points, replace=False
-        )
-        selection.sort()
-        candidates = candidates[selection]
-        candidate_normals = candidate_normals[selection]
     # The conservative visual hull also contains facial skin wherever the
     # GNM surface and reference silhouette differ. Keep only shell samples
     # whose calibrated multiview observations consistently look like the
@@ -196,6 +255,19 @@ def main() -> None:
     hair_color_mask = (color_observations >= 1) & (dark_ratio >= args.min_dark_ratio)
     candidates = candidates[hair_color_mask]
     candidate_normals = candidate_normals[hair_color_mask]
+    sampling_details = {"cell_size_px": None}
+    if len(candidates) > args.max_points:
+        if args.sampling_mode == "multiview_balanced":
+            selection, sampling_details = multiview_balanced_sample(
+                candidates, train_paths, records, args.max_points, args.sampling_seed
+            )
+        else:
+            selection = np.random.default_rng(args.sampling_seed).choice(
+                len(candidates), size=args.max_points, replace=False
+            )
+            selection.sort()
+        candidates = candidates[selection]
+        candidate_normals = candidate_normals[selection]
     nearest_local, bary, local_offsets = point_triangle_attachment(candidates, neutral, model.triangles[skin_ids])
     triangle_ids = skin_ids[nearest_local]
     bind_triangles = neutral[model.triangles[triangle_ids]]
@@ -249,8 +321,9 @@ def main() -> None:
         "hair_gaussian_count": int(len(candidates)), "maximum_count": args.max_points,
         "multiview_dark_hair_samples_retained": int(np.sum(hair_color_mask)),
         "multiview_dark_ratio_threshold": args.min_dark_ratio,
-        "candidate_sampling": "seeded uniform sample before multiview dark-hair filtering",
+        "candidate_sampling": args.sampling_mode,
         "sampling_seed": args.sampling_seed,
+        "sampling_details": sampling_details,
         "mean_shell_offset_m": float(np.linalg.norm(local_offsets, axis=1).mean()) if len(local_offsets) else None,
         "p95_shell_offset_m": float(np.quantile(np.linalg.norm(local_offsets, axis=1), 0.95)) if len(local_offsets) else None,
         "hair_local_scales_m": [0.004, 0.0025, 0.0008],

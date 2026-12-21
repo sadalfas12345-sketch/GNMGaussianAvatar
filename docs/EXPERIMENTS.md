@@ -230,3 +230,51 @@ background pixels with opacity coverage above 0.1 increase from 8.14% to
 11.62%. This supports overfitting/appearance-placement error rather than a
 simple shortage of optimization steps. The comparison is
 `../evidence/appearance/sh_degree1_250_vs_500_holdout.png`.
+
+## 2026-12-22: offset and fixed-budget hair-sample diagnostics
+
+At 128×136, the degree-1 SH proxy with the previous 30 mm maximum center
+offset reached 28.9563 dB / 0.95080 SSIM on withheld `view_04`. Capping learned
+offsets at 5 mm kept the same 34,747 Gaussians and 80 steps, reduced p95
+center offset from 15.41 mm to 5.00 mm, and lowered the holdout to 27.8699 dB /
+0.93968. Inspection of front and profile proxies shows more bright silhouette
+gaps. The tighter offset cap is rejected.
+
+The hair-shell generator now offers a multiview-balanced sampler while keeping
+the budget at 8,046 hair Gaussians. On a matched 128×136 proxy, post-filter
+uniform sampling reached 29.4098 dB / 0.95393 SSIM in 3.91 s; the 8-pixel
+in-frame density-weighted sampler reached 29.2882 dB / 0.95282 in 3.91 s.
+Both shell builds took about 2.4 s and both were visually inspected across
+front, withheld three-quarter and profile. Their proxy appearance is nearly
+unchanged; weighted sampling is slightly worse. This implementation counts
+in-frame projected candidates, not depth-visible samples, so it does not
+establish true multiview coverage. A simple thresholded dark-hair ROI also
+shows sparse projected centers in profile (45.9–46.8% of dark pixels within
+15 px for the two samplers); this is a diagnostic, not a quality score. No
+512px follow-up is warranted from this pilot.
+
+Reproduce the balanced shell with:
+
+```bash
+PYTHONPATH=vendor/GNM:src /path/to/python \
+  scripts/build_reference_hair_shell.py \
+  --resolution 256 --max-points 8046 \
+  --sampling-mode multiview_balanced \
+  --output outputs/references/hair_shell_balanced8046
+```
+
+The three-view proxy comparison is
+`../evidence/appearance/hair_sampling_proxy_comparison.png`; the offset-cap
+comparison is `../evidence/appearance/proxy_offset_bound_comparison.png`.
+
+The in-frame density test was too optimistic because all 8 views counted every
+point falling inside the image even when another hair-shell point was in
+front. The sampler now uses a 3-pixel depth buffer with a 4 mm tolerance
+before counting 8-pixel density cells. Candidate in-frame training-view count
+falls from 8.0 to 3.35. The same 8,046-point, 80-step proxy reached
+29.3028 dB / 0.95303 SSIM in 3.92 s, still below post-filter uniform sampling
+at 29.4098 / 0.95393. The watched front/three-quarter/profile contact is still
+nearly unchanged. A thresholded dark-hair ROI has 47.2% of profile pixels
+within 15 px of shell centers, compared with 45.9% for uniform sampling; the
+small gain does not close the visible profile coverage gap. No 512px fit was
+run.

@@ -80,7 +80,7 @@
         "geometry and opacity drift"
       ],
       "score": null,
-      "status": "512x545 multiview MPS appearance gate failed. Matched RGB/SH comparison and a 500-step follow-up were visually inspected. Longer SH training reduced held-out PSNR and increased silhouette opacity spill; scalp/appearance artifacts remain. Score stays null.",
+      "status": "512x545 multiview MPS appearance gate failed. Matched RGB/SH, longer training, center-offset restriction and fixed-budget hair-shell sampling were tested with visual evidence. None fixes the scalp/silhouette defects. Score stays null.",
       "evidence": [
         "evidence/appearance/holdout_threequarter_128_report.json",
         "evidence/appearance/holdout_profile_128_report.json",
@@ -107,7 +107,10 @@
         "outputs/coverage/rgb_view_06.png/validation_report.json",
         "evidence/appearance/sh_degree1_250_vs_500_holdout.png",
         "outputs/appearance/sh_degree1_500/training_report.json",
-        "outputs/coverage/degree1_500_view_04/validation_report.json"
+        "outputs/coverage/degree1_500_view_04/validation_report.json",
+        "evidence/appearance/proxy_offset_bound_comparison.png",
+        "evidence/appearance/hair_sampling_proxy_comparison.png",
+        "evidence/appearance/hair_sampling_visibility_proxy_comparison.png"
       ],
       "pilot_results": {
         "backend": "MetalSplat / PyTorch MPS",
@@ -395,6 +398,166 @@
             "background_coverage_fraction_change": 0.0347657061
           },
           "visual_review": "Compared against the source and 250-step output. Face identity remains recognizable, but the 500-step result has stronger visible scalp speckling and more stray opacity. Held-out score is not improved in a meaningful visual way. Reject longer training as the current fix."
+        }
+      },
+      "offset_bound_proxy_128": {
+        "backend": "MetalSplat / PyTorch MPS",
+        "host": "Apple M5 16 GB",
+        "resolution": [
+          128,
+          136
+        ],
+        "gaussian_count": 34747,
+        "hair_shell_gaussian_count": 8046,
+        "iterations": 80,
+        "training_views": 8,
+        "held_out_view": "view_04.png",
+        "offset_cap_30mm": {
+          "holdout_psnr_db": 28.956268310546875,
+          "holdout_ssim": 0.9508016109466553,
+          "training_seconds": 3.9649479580002662,
+          "p95_center_offset_m": 0.015407459810376167
+        },
+        "offset_cap_5mm": {
+          "holdout_psnr_db": 27.86993980407715,
+          "holdout_ssim": 0.9396770596504211,
+          "training_seconds": 3.8678133329995035,
+          "peak_process_rss_bytes": 774766592,
+          "p95_center_offset_m": 0.005000004079192877
+        },
+        "change_5mm_minus_30mm": {
+          "psnr_db": -1.0863285064697266,
+          "ssim": -0.01112455129623413
+        },
+        "visual_review": "The 5 mm bound leaves more visible bright edge/white gaps in the front and profile proxy, while held-out metrics fall. Reject this bound."
+      },
+      "same_budget_hair_sampling_proxy_128": {
+        "backend": "MetalSplat / PyTorch MPS",
+        "resolution": [
+          128,
+          136
+        ],
+        "iterations": 80,
+        "gaussian_count": 34747,
+        "hair_shell_gaussian_count": 8046,
+        "training_views": 8,
+        "held_out_view": "view_04.png",
+        "shell_voxel_resolution": 256,
+        "previous_shell": {
+          "holdout_psnr_db": 28.956268310546875,
+          "holdout_ssim": 0.9508016109466553
+        },
+        "post_filter_uniform": {
+          "shell_generation_seconds": 2.3750371249989257,
+          "mean_shell_offset_m": 0.011101575568318367,
+          "p95_shell_offset_m": 0.01714242808520794,
+          "holdout_psnr_db": 29.40975570678711,
+          "holdout_ssim": 0.9539253115653992,
+          "training_seconds": 3.9125747500002035,
+          "peak_process_rss_bytes": 775077888
+        },
+        "in_frame_density_weighted": {
+          "sampling_cell_px": 8,
+          "shell_generation_seconds": 2.401510583000345,
+          "mean_shell_offset_m": 0.011142107658088207,
+          "p95_shell_offset_m": 0.01766718178987503,
+          "holdout_psnr_db": 29.288211822509766,
+          "holdout_ssim": 0.9528241157531738,
+          "training_seconds": 3.9106430829997407,
+          "peak_process_rss_bytes": 775733248,
+          "candidate_in_frame_training_view_count_mean": 8.0
+        },
+        "weighted_minus_uniform": {
+          "psnr_db": -0.12154388427734375,
+          "ssim": -0.0011011958122253418
+        },
+        "raw_projected_center_coverage_of_heuristic_dark_hair_roi": {
+          "radii_px": [
+            3,
+            6,
+            10,
+            15
+          ],
+          "uniform": {
+            "view_03": [
+              0.588,
+              0.645,
+              0.716,
+              0.789
+            ],
+            "view_04": [
+              0.529,
+              0.588,
+              0.648,
+              0.715
+            ],
+            "view_06": [
+              0.259,
+              0.308,
+              0.375,
+              0.459
+            ]
+          },
+          "in_frame_density_weighted": {
+            "view_03": [
+              0.593,
+              0.65,
+              0.716,
+              0.791
+            ],
+            "view_04": [
+              0.533,
+              0.593,
+              0.655,
+              0.722
+            ],
+            "view_06": [
+              0.262,
+              0.314,
+              0.382,
+              0.468
+            ]
+          }
+        },
+        "visual_review": "The three-view proxy contact shows negligible visible change. The weighted score is slightly lower than uniform. In-frame cell counts do not model depth occlusion, and the dark-hair ROI is a thresholded manual polygon diagnostic; these numbers are not a quality score.",
+        "depth_visible_density_weighted": {
+          "sampling_cell_px": 8,
+          "visibility_depth_cell_px": 3,
+          "visibility_depth_tolerance_m": 0.004,
+          "holdout_psnr_db": 29.302799224853516,
+          "holdout_ssim": 0.9530304670333862,
+          "training_seconds": 3.9241818749997037,
+          "peak_process_rss_bytes": 773799936,
+          "mean_center_offset_m": 0.006352870725095272,
+          "p95_center_offset_m": 0.015304026193916798,
+          "raw_projected_center_coverage_of_heuristic_dark_hair_roi": {
+            "radii_px": [
+              3,
+              6,
+              10,
+              15
+            ],
+            "view_03": [
+              0.597,
+              0.652,
+              0.719,
+              0.795
+            ],
+            "view_04": [
+              0.535,
+              0.592,
+              0.653,
+              0.721
+            ],
+            "view_06": [
+              0.266,
+              0.32,
+              0.388,
+              0.472
+            ]
+          },
+          "visual_review": "Depth visibility lowers the average in-frame candidate count from 8.0 to 3.35 per training camera. Proxy render still looks essentially unchanged. Holdout is 0.1071 dB and 0.000895 SSIM below post-filter uniform sampling. The projected center coverage ROI is a heuristic diagnostic, not an appearance score.",
+          "candidate_depth_buffer_pass_view_count_mean": 3.3524307133121307
         }
       }
     },
