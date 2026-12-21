@@ -1,0 +1,37 @@
+{
+  "checkpoint": "checkpoints/gnm_gaussian_overlap512.pt",
+  "width": 512,
+  "height": 545,
+  "gaussian_count": 26701,
+  "device": "PyTorch MPS / MetalSplat",
+  "camera_view": "view_04.png",
+  "states": {
+    "neutral": {
+      "rendered": "outputs/checkpoint_validation512/neutral.png",
+      "max_vertex_displacement_m": 3.161013495400766e-08
+    },
+    "smile": {
+      "rendered": "outputs/checkpoint_validation512/smile.png",
+      "max_vertex_displacement_m": 0.01484094001352787
+    },
+    "jaw_open": {
+      "rendered": "outputs/checkpoint_validation512/jaw_open.png",
+      "max_vertex_displacement_m": 0.025233501568436623
+    },
+    "blink": {
+      "rendered": "outputs/checkpoint_validation512/blink.png",
+      "max_vertex_displacement_m": 0.006184456404298544
+    },
+    "asymmetric": {
+      "rendered": "outputs/checkpoint_validation512/asymmetric.png",
+      "max_vertex_displacement_m": 0.014102199114859104
+    }
+  },
+  "render_seconds_for_five_states": 0.2431960409999192,
+  "appearance_origin": "trained MetalSplat GNM-bound checkpoint",
+  "checkpoint_training_resolution": [
+    512,
+    545
+  ],
+  "validation_scope": "native GNM control and attached Gaussian appearance smoke test; not an appearance pass"
+}

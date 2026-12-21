@@ -1,0 +1,168 @@
+{
+  "host": "Apple M5 16 GB",
+  "backend": "MetalSplat / PyTorch MPS",
+  "iterations": 250,
+  "resolution": [
+    512,
+    545
+  ],
+  "gaussian_count": 26701,
+  "hair_shell_gaussian_count": 0,
+  "hair_binding": null,
+  "training_views": [
+    "view_00.png",
+    "view_01.png",
+    "view_02.png",
+    "view_03.png",
+    "view_05.png",
+    "view_06.png",
+    "view_07.png",
+    "view_08.png"
+  ],
+  "held_out_view": "view_04.png",
+  "optimized_parameters": [
+    "per-Gaussian RGB",
+    "opacity",
+    "bounded local-frame center offsets",
+    "bounded Gaussian scales"
+  ],
+  "initial_gaussian_scale_factor": 0.3,
+  "initial_scalp_scale_factor": null,
+  "maximum_center_offset_m": 0.03,
+  "offset_mode": "all",
+  "movable_center_count": 26701,
+  "movable_center_fraction": 1.0,
+  "offset_regularization": 20.0,
+  "scale_regularization": 0.25,
+  "scale_log_bound": 0.7,
+  "views_per_step": 8,
+  "mean_center_offset_m": 0.005878434516489506,
+  "p95_center_offset_m": 0.01374004501849413,
+  "max_center_offset_m": 0.030000004917383194,
+  "fixed_parameters": [
+    "GNM identity",
+    "GNM topology",
+    "triangle attachments",
+    "quaternions"
+  ],
+  "training_seconds": 32.95935216700036,
+  "loss_samples": [
+    {
+      "step": 1,
+      "loss": 0.08177618682384491
+    },
+    {
+      "step": 26,
+      "loss": 0.0457356721162796
+    },
+    {
+      "step": 51,
+      "loss": 0.038607340306043625
+    },
+    {
+      "step": 76,
+      "loss": 0.035324376076459885
+    },
+    {
+      "step": 101,
+      "loss": 0.03345760703086853
+    },
+    {
+      "step": 126,
+      "loss": 0.03219715133309364
+    },
+    {
+      "step": 151,
+      "loss": 0.03128592669963837
+    },
+    {
+      "step": 176,
+      "loss": 0.0305677130818367
+    },
+    {
+      "step": 201,
+      "loss": 0.03002229332923889
+    },
+    {
+      "step": 226,
+      "loss": 0.029621988534927368
+    },
+    {
+      "step": 250,
+      "loss": 0.029247846454381943
+    }
+  ],
+  "view_metrics": {
+    "view_00.png": {
+      "psnr_db": 28.829010009765625,
+      "ssim": 0.8761162757873535
+    },
+    "view_01.png": {
+      "psnr_db": 23.431629180908203,
+      "ssim": 0.8718848824501038
+    },
+    "view_02.png": {
+      "psnr_db": 29.401874542236328,
+      "ssim": 0.9191726446151733
+    },
+    "view_03.png": {
+      "psnr_db": 29.171247482299805,
+      "ssim": 0.9094447493553162
+    },
+    "view_04.png": {
+      "psnr_db": 28.76154136657715,
+      "ssim": 0.8820463418960571
+    },
+    "view_05.png": {
+      "psnr_db": 20.728178024291992,
+      "ssim": 0.8721014857292175
+    },
+    "view_06.png": {
+      "psnr_db": 27.38037109375,
+      "ssim": 0.857455313205719
+    },
+    "view_07.png": {
+      "psnr_db": 29.12358283996582,
+      "ssim": 0.9084411263465881
+    },
+    "view_08.png": {
+      "psnr_db": 31.32888412475586,
+      "ssim": 0.9167662858963013
+    }
+  },
+  "train_mean_psnr_db": 27.424347162246704,
+  "holdout_psnr_db": 28.76154136657715,
+  "holdout_ssim": 0.8820463418960571,
+  "gaussians_with_multiview_color_observation": 21053,
+  "mean_training_views_observing_gaussian": 3.532526871652747,
+  "visibility_method": "camera-facing check plus 3px cell depth buffer; 4mm depth tolerance",
+  "foreground_method": "largest background-difference contour after Lab-distance threshold 10 and 5px close; unobserved splats start at opacity 0.08",
+  "visible_color_samples_by_view": {
+    "view_00.png": 8742,
+    "view_01.png": 11111,
+    "view_02.png": 13323,
+    "view_03.png": 14256,
+    "view_05.png": 11821,
+    "view_06.png": 8440,
+    "view_07.png": 13743,
+    "view_08.png": 12886
+  },
+  "occluded_front_facing_samples_by_view": {
+    "view_00.png": 4289,
+    "view_01.png": 4303,
+    "view_02.png": 3597,
+    "view_03.png": 3157,
+    "view_05.png": 4237,
+    "view_06.png": 4196,
+    "view_07.png": 3416,
+    "view_08.png": 3745
+  },
+  "peak_process_rss_bytes": 770965504,
+  "checkpoint": "checkpoints/gnm_gaussian_visibility512_scale030_batch8.pt",
+  "limits": [
+    "appearance fit requires independent visual acceptance",
+    "visual-hull hair shell only approximates silhouette and visible color",
+    "no high-frequency appearance score",
+    "not a final realism result"
+  ]
+}

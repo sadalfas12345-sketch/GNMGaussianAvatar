@@ -1,0 +1,26 @@
+{
+  "audio": "outputs/audio_demo/speech_16k.wav",
+  "curve_file": "outputs/audio_demo/audio_curves.npz",
+  "video": "outputs/audio_demo/gnm_gaussian_audio_speech_scalp512.mp4",
+  "frame_count": 133,
+  "video_frame_rate": 30.0,
+  "openxr_to_gnm_conversion_seconds": 0.1404325000000881,
+  "gnm_torch_device": "PyTorch MPS / Apple Metal",
+  "gaussian_render_device": "PyTorch MPS / MetalSplat",
+  "frame_latency_p50_ms": 11.295333000134633,
+  "frame_latency_p95_ms": 16.77326639996863,
+  "render_loop_seconds": 1.5711074999999255,
+  "render_loop_fps": 84.6536599182464,
+  "peak_process_rss_bytes": 1586626560,
+  "identity_fixed": true,
+  "pose_source": "separate sinusoidal GNM root yaw; amplitude 0.12 rad",
+  "motion_source": "learned Wav2ARKit audio curves mapped to OpenXR and converted by official GNM converter",
+  "appearance_checkpoint": "checkpoints/gnm_gaussian_scalp512.pt",
+  "visual_status": "trained GNM-bound appearance diagnostic; must be visually reviewed before acceptance",
+  "limitations": [
+    "offline utterance inference, not streaming",
+    "no ground-truth phoneme alignment available",
+    "head pose is a separate demo curve, not audio-estimated",
+    "mouth articulation quality still requires visual review"
+  ]
+}

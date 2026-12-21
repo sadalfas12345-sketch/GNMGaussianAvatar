@@ -1,0 +1,71 @@
+{
+  "reference": "assets/references/expressions/view_03_open_vowel.png",
+  "camera_reference": "view_03.png",
+  "landmark_detector": "official GNM GLR V4 / VIT_LARGE / 729 landmarks",
+  "stable_camera_landmarks": 630,
+  "stable_camera_inliers": 437,
+  "mouth_landmarks": 99,
+  "camera_matrix": [
+    [
+      891.0000000000001,
+      0.0,
+      202.5
+    ],
+    [
+      0.0,
+      891.0000000000001,
+      215.5
+    ],
+    [
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "rotation_vector": [
+    -3.075299687660179,
+    0.005797356280168394,
+    0.002891638841843239
+  ],
+  "translation_vector": [
+    0.007429520155329275,
+    0.27478934673180216,
+    0.6408555916276543
+  ],
+  "initial_expression": {
+    "jaw_drop": 0.5,
+    "lower_lip_depressor_l": 0.2,
+    "lower_lip_depressor_r": 0.2,
+    "upper_lip_raiser_l": 0.1,
+    "upper_lip_raiser_r": 0.1,
+    "lip_stretcher_l": 0.05,
+    "lip_stretcher_r": 0.05
+  },
+  "fitted_expression": {
+    "jaw_drop": 0.3400870677723717,
+    "lower_lip_depressor_l": 0.002942200911118199,
+    "lower_lip_depressor_r": 0.0002911832745759015,
+    "upper_lip_raiser_l": 0.8842940147906211,
+    "upper_lip_raiser_r": 0.5319906429735262,
+    "lip_stretcher_l": 0.1755181004643048,
+    "lip_stretcher_r": 0.12267558565449195
+  },
+  "mouth_alignment_before": {
+    "median_px": 9.013501244463033,
+    "p95_px": 11.7322137714805,
+    "rmse_px": 8.878400362886223
+  },
+  "mouth_alignment_after": {
+    "median_px": 2.2686533693991118,
+    "p95_px": 4.184926166861575,
+    "rmse_px": 2.503263803340602
+  },
+  "optimizer_success": true,
+  "optimizer_evaluations": 12,
+  "overlay": "outputs/references/expressions/open_vowel_fit.png",
+  "runtime_seconds": 3.4609530000007,
+  "limits": [
+    "expression fitting uses one generated expression reference",
+    "alignment is limited to GLR mouth-region points"
+  ]
+}

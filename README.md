@@ -17,9 +17,21 @@ Independent GNM-driven Gaussian head work. This checkout does not alter
 - `benchmarks/msplat_m5.json` — upstream `msplat` Metal smoke-training result
   on the three reference views. Its low held-out score is a failed appearance
   result, not a quality claim.
+- `quality_report.json` — calibrated and uncalibrated stage evidence; scores
+  stay null where an independent quality score is not supported.
+- `evidence/appearance/` — inspected 128px and 512px held-out image comparisons
+  and per-run reports, including failed profile/scalp variants, a generated
+  open-vowel reference, its GLR mouth fit, and the rejected hair-shell test.
+- `evidence/audio/` — measured inference/render reports and an inspected
+  failed audio-driven frame.
 
-The colored images are geometry and motion diagnostics. They are not a
-photorealistic result and have no realism score.
+The current trained Gaussian images are appearance pilots, not a photorealistic
+accepted result. The face is recognizable at 512px, but profile hair and splat
+artifacts fail visual review. No realism score has been assigned.
+The 8,047-point hair shell improves the profile silhouette modestly, but still
+stipples and lowers held-out PSNR/SSIM. The open-vowel camera/expression fit
+improves mouth landmark error, but the sampled tooth/tongue colors leak through
+the rendered cheeks; that appearance transfer is rejected.
 
 ## Design
 
@@ -104,9 +116,30 @@ LiteRT Metal accelerator; the nine-view report and overlays are saved under
 `/path/to/python` must provide the GNM dependencies and PyTorch MPS. Neither
 command selects CPU as a fallback.
 
+## Appearance and audio pipeline
+
+The current low- and 512px appearance runs and the learned-audio controller
+prototype are documented in [`docs/EXPERIMENTS.md`](docs/EXPERIMENTS.md). The
+512px audio-driven clip rendered above 30 FPS for 4.42 seconds but is not a
+final quality pass; it visibly contains splat artifacts.
+
+The generated open-vowel reference is at
+`assets/references/expressions/view_03_open_vowel.png`. Its camera and seven
+OpenXR mouth channels can be recalibrated against official GLR landmarks:
+
+```bash
+PYTHONPATH=src:vendor/GNM /path/to/python \
+  scripts/fit_openxr_expression_to_reference.py
+```
+
+That single-pose fit reduced median mouth landmark error from 9.01 px to
+2.27 px. The number measures 2D registration for one generated expression; it
+does not certify material transfer, dynamic correspondence or animation quality.
+
 ## Not complete yet
 
-There is no trained photorealistic checkpoint, held-out-view quality result,
-exported animated Gaussian asset, or final demonstration video yet. The current
-reference sheet has three generated still views. Full-quality training and
-regional collision checks remain open; no success claim is made for them.
+The trained appearance pilot is not photorealistic and has no passing
+held-out-view result. There is no accepted exported animated Gaussian asset or
+final demonstration video. The active references are nine generated candidate
+views, not live captures. Full-quality fitting, regional collision checks,
+streaming audio and a visually accepted 180-degree demonstration remain open.

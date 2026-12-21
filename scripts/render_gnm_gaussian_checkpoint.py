@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""Render a trained GNM-attached Gaussian checkpoint under native GNM states."""
+from __future__ import annotations
+
+import argparse
+import json
+import time
+from pathlib import Path
+
+import cv2
+import numpy as np
+import torch
+from PIL import Image
+from metalsplat import Camera, GaussianModel, render
+from gnm.shape import gnm_numpy, gnm_pytorch
+from gnm.shape.conversion.openxr import openxr_conversion
+from gnm_gaussian_avatar import GaussianAttachment
+
+
+def matrix_to_quaternion(m: torch.Tensor) -> torch.Tensor:
+    """Convert rotation matrices to normalized wxyz quaternions."""
+    m00, m01, m02 = m[:, 0, 0], m[:, 0, 1], m[:, 0, 2]
+    m10, m11, m12 = m[:, 1, 0], m[:, 1, 1], m[:, 1, 2]
+    m20, m21, m22 = m[:, 2, 0], m[:, 2, 1], m[:, 2, 2]
+    qabs = torch.sqrt(torch.clamp(torch.stack((
+        1 + m00 + m11 + m22, 1 + m00 - m11 - m22,
+        1 - m00 + m11 - m22, 1 - m00 - m11 + m22,
+    ), dim=-1), min=0.0))
+    candidates = torch.stack((
+        torch.stack((qabs[:, 0] ** 2, m21 - m12, m02 - m20, m10 - m01), dim=-1),
+        torch.stack((m21 - m12, qabs[:, 1] ** 2, m10 + m01, m02 + m20), dim=-1),
+        torch.stack((m02 - m20, m10 + m01, qabs[:, 2] ** 2, m21 + m12), dim=-1),
+        torch.stack((m10 - m01, m20 + m02, m21 + m12, qabs[:, 3] ** 2), dim=-1),
+    ), dim=1)
+    candidates = candidates / (2.0 * qabs.clamp_min(1e-8)[:, :, None])
+    idx = torch.argmax(qabs, dim=-1)
+    quat = candidates[torch.arange(len(m), device=m.device), idx]
+    return torch.nn.functional.normalize(quat, dim=-1)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--checkpoint", type=Path, required=True)
+    parser.add_argument("--width", type=int, default=256)
+    parser.add_argument("--view", default="view_04.png")
+    parser.add_argument("--output", type=Path, default=Path("outputs/checkpoint_validation"))
+    args = parser.parse_args()
+    if not torch.backends.mps.is_available():
+        raise RuntimeError("MPS is unavailable; refusing CPU fallback")
+    torch.set_default_device("mps")
+
+    gnm = gnm_numpy.GNM.from_remote(version=gnm_numpy.GNMMajorVersion.V4, variant=gnm_numpy.GNMVariant.HEAD)
+    xr = gnm_numpy.GNM.from_remote(version=gnm_numpy.GNMMajorVersion.V4, variant=gnm_numpy.GNMVariant.OPENXR_HEAD)
+    converter = openxr_conversion.OpenXRConversion.from_remote(
+        gnm_numpy.GNMMajorVersion.V4, pca_gnm=gnm, openxr_gnm=xr
+    )
+    identity_npz = np.load("assets/gnm_fit/fitted_parameters.npz")
+    identity = identity_npz["identity"].reshape(-1, gnm.identity_dim)[0].astype(np.float32)
+    neutral_np = np.asarray(gnm(identity, np.zeros(gnm.expression_dim, np.float32),
+                               np.zeros((gnm.num_joints, 3), np.float32), np.zeros(3, np.float32)), np.float32)
+    checkpoint = torch.load(args.checkpoint, map_location="mps", weights_only=False)
+    triangle_ids = np.asarray(checkpoint["triangle_ids"], np.int32)
+    barycentric = np.asarray(checkpoint["barycentric"], np.float32)
+    local_offsets = np.asarray(checkpoint["local_offsets"], np.float32)
+    raw_scales = checkpoint["model_state"]["raw_scales"].detach().cpu().numpy()
+    local_scales = np.exp(raw_scales).astype(np.float32)
+    bind_tri = neutral_np[gnm.triangles[triangle_ids]]
+    tangent = bind_tri[:, 1] - bind_tri[:, 0]
+    tangent /= np.maximum(np.linalg.norm(tangent, axis=-1, keepdims=True), 1e-8)
+    normal = np.cross(bind_tri[:, 1] - bind_tri[:, 0], bind_tri[:, 2] - bind_tri[:, 0])
+    normal /= np.maximum(np.linalg.norm(normal, axis=-1, keepdims=True), 1e-8)
+    bitangent = np.cross(normal, tangent)
+    frame = np.stack((tangent, bitangent, normal), axis=-1)
+    local_rotations = np.transpose(frame, (0, 2, 1))
+
+    faces = torch.as_tensor(gnm.triangles, dtype=torch.long, device="mps")
+    identity_t = torch.as_tensor(identity[None], dtype=torch.float32, device="mps")
+    gnm_torch = gnm_pytorch.GNM.from_gnm(gnm).to("mps")
+    zero_pose = torch.zeros((1, gnm.num_joints, 3), dtype=torch.float32, device="mps")
+    zero_translation = torch.zeros((1, 3), dtype=torch.float32, device="mps")
+    attachment = GaussianAttachment.bind(
+        neutral_np, gnm.triangles, triangle_ids, barycentric,
+        local_offsets=local_offsets, local_rotations=local_rotations, scales=local_scales,
+    )
+
+    record = next(row for row in json.loads(Path("outputs/references/camera_fit/camera_calibration_report.json").read_text())["views"]
+                  if row["view"] == args.view)
+    src_w, src_h = Image.open(Path("assets/references/expanded") / args.view).size
+    width, height = int(args.width), round(src_h * args.width / src_w)
+    K = np.asarray(record["camera_matrix"], np.float32)
+    R, _ = cv2.Rodrigues(np.asarray(record["rotation_vector"], np.float32))
+    t = np.asarray(record["translation_vector"], np.float32)
+    cam = Camera(torch.as_tensor(R, dtype=torch.float32, device="mps"),
+                 torch.as_tensor(t, dtype=torch.float32, device="mps"),
+                 float(K[0, 0] * width / src_w), float(K[1, 1] * height / src_h),
+                 float(K[0, 2] * width / src_w), float(K[1, 2] * height / src_h), width, height)
+    source = np.asarray(Image.open(Path("assets/references/expanded") / args.view).convert("RGB").resize((width, height)))
+    corners = np.concatenate((source[:20, :20].reshape(-1, 3), source[:20, -20:].reshape(-1, 3),
+                              source[-20:, :20].reshape(-1, 3), source[-20:, -20:].reshape(-1, 3)))
+    background = torch.as_tensor(np.median(corners, axis=0) / 255.0, dtype=torch.float32, device="mps")
+    neutral_t = torch.as_tensor(neutral_np, dtype=torch.float32, device="mps")
+    neutral_means, neutral_rots, neutral_scales = attachment.evaluate(neutral_t, faces)
+    model = GaussianModel(neutral_means, scales=neutral_scales,
+                          quats=matrix_to_quaternion(neutral_rots)).to("mps")
+    model.load_state_dict(checkpoint["model_state"])
+    # Restore the attached neutral state after loading the trained appearance
+    # parameters; checkpoint means contain the optimized neutral offsets in
+    # world coordinates, while this renderer re-evaluates them through GNM.
+    with torch.no_grad():
+        model.means.copy_(neutral_means)
+        model.raw_scales.copy_(neutral_scales.clamp_min(1e-8).log())
+        model.raw_quats.copy_(matrix_to_quaternion(neutral_rots))
+
+    presets = {
+        "neutral": {},
+        "smile": {"lip_corner_puller_l": .75, "lip_corner_puller_r": .75},
+        "jaw_open": {"jaw_drop": .75},
+        "blink": {"eyes_closed_l": .8, "eyes_closed_r": .8},
+        "asymmetric": {"lip_corner_puller_l": .8, "lip_corner_puller_r": .2},
+    }
+    names = tuple(xr.expression_names)
+    args.output.mkdir(parents=True, exist_ok=True)
+    metrics = {}
+    start = time.perf_counter()
+    for name, values in presets.items():
+        openxr = np.zeros((1, len(names)), np.float32)
+        for channel, value in values.items():
+            openxr[0, names.index(channel)] = value
+        pca = np.asarray(converter.openxr_to_pca(openxr), np.float32)
+        expr = torch.as_tensor(pca, dtype=torch.float32, device="mps")
+        with torch.no_grad():
+            mesh = gnm_torch(identity_t, expr, zero_pose, zero_translation)[0]
+            means_i, rot_i, scales_i = attachment.evaluate(mesh, faces)
+            model.means.copy_(means_i)
+            model.raw_scales.copy_(scales_i.clamp_min(1e-8).log())
+            model.raw_quats.copy_(matrix_to_quaternion(rot_i))
+            image = render(model, cam, background=background).clamp(0, 1)
+        torch.mps.synchronize()
+        arr = (image.cpu().numpy() * 255).astype(np.uint8)
+        Image.fromarray(arr).save(args.output / f"{name}.png")
+        metrics[name] = {"rendered": str(args.output / f"{name}.png"),
+                         "max_vertex_displacement_m": float(torch.linalg.vector_norm(mesh - neutral_t, dim=-1).max().cpu())}
+    report = {
+        "checkpoint": str(args.checkpoint), "width": width, "height": height,
+        "gaussian_count": len(triangle_ids), "device": "PyTorch MPS / MetalSplat",
+        "camera_view": args.view, "states": metrics,
+        "render_seconds_for_five_states": time.perf_counter() - start,
+        "appearance_origin": "trained MetalSplat GNM-bound checkpoint",
+        "checkpoint_training_resolution": checkpoint.get("resolution"),
+        "validation_scope": "native GNM control and attached Gaussian appearance smoke test; not an appearance pass",
+    }
+    (args.output / "validation_report.json").write_text(json.dumps(report, indent=2) + "\n")
+    print(json.dumps(report, indent=2))
+
+
+if __name__ == "__main__":
+    main()

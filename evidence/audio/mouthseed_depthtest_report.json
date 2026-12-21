@@ -1,0 +1,37 @@
+{
+  "audio": "outputs/audio_demo/speech_16k.wav",
+  "curve_file": "outputs/audio_demo/audio_curves.npz",
+  "video": "outputs/audio_demo/gnm_gaussian_mouthseed_depthtest_speech.mp4",
+  "frame_count": 133,
+  "video_frame_rate": 30.0,
+  "openxr_to_gnm_conversion_seconds": 0.12706595799954812,
+  "gnm_torch_device": "PyTorch MPS / Apple Metal",
+  "gaussian_render_device": "PyTorch MPS / MetalSplat",
+  "frame_latency_p50_ms": 9.702374999505992,
+  "frame_latency_p95_ms": 10.08895039994968,
+  "interior_gaussian_visibility": {
+    "method": "GNM lip aperture plus dynamic 2px cell depth buffer against outer GNM-bound Gaussians; 3mm tolerance",
+    "mean_fraction_inside_lip_aperture": 0.5924131757966344,
+    "mean_fraction_after_outer_depth_test": 0.24840673111349804,
+    "frames": 133
+  },
+  "render_loop_seconds": 1.3334766249990935,
+  "render_loop_fps": 99.73928114419735,
+  "peak_process_rss_bytes": 1595359232,
+  "identity_fixed": true,
+  "pose_source": "separate sinusoidal GNM root yaw; amplitude 0.12 rad",
+  "audio_motion_gains": {
+    "jaw_drop": 3.0,
+    "speech_lip_channels": 1.5
+  },
+  "camera_reference": "view_03.png",
+  "motion_source": "learned Wav2ARKit audio curves mapped to OpenXR and converted by official GNM converter",
+  "appearance_checkpoint": "checkpoints/gnm_gaussian_hair_shell512_mouthseed_fit.pt",
+  "visual_status": "trained GNM-bound appearance diagnostic; must be visually reviewed before acceptance",
+  "limitations": [
+    "offline utterance inference, not streaming",
+    "no ground-truth phoneme alignment available",
+    "head pose is a separate demo curve, not audio-estimated",
+    "mouth articulation quality still requires visual review"
+  ]
+}

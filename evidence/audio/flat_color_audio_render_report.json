@@ -1,0 +1,25 @@
+{
+  "audio": "outputs/audio_demo/speech_16k.wav",
+  "curve_file": "outputs/audio_demo/audio_curves.npz",
+  "video": "outputs/audio_demo/audio_driven_speech.mp4",
+  "frame_count": 133,
+  "video_frame_rate": 30.0,
+  "openxr_to_gnm_conversion_seconds": 0.15153529199997706,
+  "gnm_torch_device": "PyTorch MPS / Apple Metal",
+  "gaussian_render_device": "PyTorch MPS / MetalSplat",
+  "frame_latency_p50_ms": 7.954041999994388,
+  "frame_latency_p95_ms": 10.921575200018196,
+  "render_loop_seconds": 1.1540484999999876,
+  "render_loop_fps": 115.24645627978498,
+  "peak_process_rss_bytes": 1582612480,
+  "identity_fixed": true,
+  "pose_source": "fixed zero GNM head pose; no pose predicted by Wav2ARKit",
+  "motion_source": "learned Wav2ARKit audio curves mapped to OpenXR and converted by official GNM converter",
+  "visual_status": "flat-color Gaussian geometry diagnostic; not a photorealistic final",
+  "limitations": [
+    "offline utterance inference, not streaming",
+    "no ground-truth phoneme alignment available",
+    "head pose is held fixed",
+    "hair and skin appearance are not trained"
+  ]
+}

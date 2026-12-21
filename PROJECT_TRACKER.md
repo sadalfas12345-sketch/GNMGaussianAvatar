@@ -1,6 +1,6 @@
 # Project Tracker — GNMGaussianAvatar
 
-Updated: 2026-12-20
+Updated: 2026-12-22
 
 ## Current position
 
@@ -19,9 +19,10 @@ result. No scenery dataset is part of the active work.
 | M4 | Dynamic deformation comparison | Partial | 120 changing jaw-drop frames at fixed head pose. MetalSplat 141.8 delivered FPS (7.03 ms p50 / 7.26 ms p95); mpsplat 7.27 FPS (137.29 ms p50 / 139.44 ms p95). This is a short diagnostic, not the required 60-second changing-expression-and-pose run. Flat-color only. | 30–60 min |
 | M4a | Real-time deformation optimization | Partial pass | Full official GNM identity/expression/root-yaw call on PyTorch MPS plus attachment update: 12.30 ms p50 for 26.7k splats in the 60-second run. MPS GNM output matches NumPy with maximum vertex error 4.5e-8 m. | 30–60 min |
 | M4b | Reference expansion and camera calibration | Calibration gate passed; holdout audit partial | Nine generated candidate views; GLR V4 detected all nine with 729 points each on LiteRT Metal. Shared-identity GNM PnP calibration passes predeclared thresholds for all nine: inlier fraction ≥0.60, median ≤4 px, p95 ≤8 px. These are generated candidates, not captured footage. | 30–60 min |
-| M4c | Audio-to-GNM controller | Not started | Evaluate Wav2ARKit or compatible alternative, calibrate to native GNM parameters, validate expression controls, lip sync and streaming latency. Keep identity fixed. | Estimate after controller smoke test |
-| M5 | Photorealistic appearance training | Not started | Optimize GNM-attached splats against reference views; retain one view and expression set for holdout. Report PSNR/SSIM and independent visual review. | 2–4 h |
-| M6 | Animation and novel-view validation | Partial | MetalSplat sustained a 60-second changing GNM jaw + head-yaw loop at 512×512: 124.65 FPS, p50 7.18 ms, p95 12.42 ms, zero frames over 33.33 ms, 1.66 GB peak process RSS. Flat-color probe only; no speech, broad expression set, or 180-degree sweep. | 2–3 h |
+| M4c | Audio-to-GNM controller | Offline prototype measured; visual gate open | Wav2ARKit produced 133 learned 52-channel frames from 4.42 s speech in 99.5 ms. Official OpenXR-to-GNM conversion and PyTorch MPS/MetalSplat rendered a 34,748-Gaussian clip at 99.2 FPS (9.70 ms p50 / 10.09 ms p95); peak process RSS 1.60 GB. Audio-derived jaw gain 3 and lip gain 1.5 made speech more visible, but inspection shows colored inner-mouth splats leaking around the cheeks. This is a failed diagnostic. No streaming or ground-truth sync test. | 2–4 h |
+| M4d | Expression reference registration | Single open-vowel reference calibrated; appearance transfer failed | Generated one same-camera open-vowel reference, ran official GLR V4, refit the fixed camera from 437 stable-point inliers, and optimized seven OpenXR mouth channels. Across 99 mouth landmarks, median reprojection error fell from 9.01 px to 2.27 px and p95 from 11.73 px to 4.18 px. Color transfer still leaks onto the cheeks in animation and is rejected. This is one generated expression view, not an independent validation set. | 1–3 h |
+| M5 | Photorealistic appearance training | In progress; visual gate failed | Matched 512×545 MetalSplat fits, 250 iterations, 8 views per step. The 26,701-Gaussian scale-0.4 fit gives held-out view_04 28.34 dB / 0.8877 SSIM. A 34,748-Gaussian fit with an 8,047-point reference-derived hair shell gives 27.58 dB / 0.8841 SSIM. The profile bun silhouette is closer, but scalp stippling, profile softness and neck/face boundary artifacts remain. The shell did not improve the held-out metric. See `evidence/appearance/`. | 4–8 h, uncertain |
+| M6 | Animation and novel-view validation | Partial; flat-color 60-second gate passed | MetalSplat sustained the existing 60-second changing GNM jaw + head-yaw loop at 512×512: 124.65 FPS, p50 7.18 ms, p95 12.42 ms, zero frames over 33.33 ms, 1.66 GB peak process RSS. The larger 34,748-Gaussian offline speech loop reached 99.2 FPS over 4.42 seconds; it has not passed the 60-second gate and its actual video fails mouth-appearance review. Full appearance, streaming audio, 180-degree sweep and final visual gate remain open. | 3–6 h after M5 |
 | M7 | Final delivery | Not started | Watch final video; save checkpoint, final images/video, memory and FPS reports, guide, and quality report. | 1–2 h |
 
 ## Measured evidence to date
@@ -63,6 +64,51 @@ result. No scenery dataset is part of the active work.
   Inlier fractions range 0.727–0.900, median inlier reprojection error 2.44–
   2.78 px, and p95 5.19–6.63 px. Regional residuals are in the report. The
   camera fit did not change identity or train appearance.
+- Low-resolution appearance pilot: 26,701 attached Gaussians, 8 training
+  views, 100 iterations, all 8 training views sampled each step, 128×136 MPS.
+  With view_04 held out, the held-out three-quarter result was 28.92 dB PSNR /
+  0.9357 SSIM. Visual inspection confirms the shape and view are plausible but
+  soft and not photoreal. In a separate profile holdout, the result was only
+  14.89 dB / 0.5104 SSIM and visibly failed the hair silhouette. Both outcomes
+  are retained as positive/negative validation cases, not final quality scores.
+- The 128px trained checkpoint was re-evaluated with official GNM OpenXR
+  conversion for neutral, smile, jaw-open, blink and asymmetric smile. All five
+  renders show the expected native GNM movement; visual detail remains too soft
+  for acceptance. Comparison: `evidence/appearance/deformation_smoke_128.png`.
+- 512px appearance iteration: 26,701 splats, 8 views, 250 iterations per
+  variant, 8 views per optimization step, MPS. The broad bounded-offset model
+  took 38.70 s and reached 27.56 dB / 0.8796 SSIM on a withheld three-quarter
+  view. The profile was in training and remains visibly artifacted. Restricting
+  offsets to 5,265 dark skin-surface splats took 39.00 s and reduced the
+  withheld result to 25.67 dB / 0.8657 SSIM. Neither run is photoreal or passes
+  the appearance gate. Comparisons are in `evidence/appearance/`.
+- Matched scale comparison on MPS: with the same 8-view batch, held-out view_04
+  was 28.76 dB / 0.8820 SSIM at scale factor 0.30 and 28.34 dB / 0.8877 SSIM
+  at 0.40. The 0.30 render is sharper but visibly more dotted; the 0.40 render
+  is smoother but still soft. Neither passed visual review.
+- Reference-derived hair-shell diagnostic: a 256³ silhouette visual hull and
+  multiview dark-hair filter produced 8,047 GNM-bound shell samples in 2.36 s.
+  Exact candidate-triangle attachment reduced shell offsets from the earlier
+  18.5 mm mean / 33.9 mm p95 to 13.1 mm mean / 27.1 mm p95. A 34,748-splat
+  512px fit took 36.55 s and reached 27.58 dB / 0.8841 SSIM on the held-out
+  view. The profile still visibly stipples and the held-out metric is below the
+  matched no-shell 0.40 run; the shell remains rejected for final appearance.
+- One generated open-vowel reference was landmarked with official GLR V4. The
+  camera was refit from 437 stable landmarks; fitting seven OpenXR mouth
+  channels reduced error over 99 mouth landmarks from 9.01 px median / 11.73 px
+  p95 to 2.27 px / 4.18 px. The projection overlay is retained. A separate
+  attempt to seed tooth, gum and tongue appearance from that view produced
+  cheek leakage in the rendered speech clip and was rejected after video
+  inspection. This proves a single pose alignment, not a complete dynamic
+  correspondence or appearance pass.
+- Offline Wav2ARKit check: CPU ONNX provider, 4.422 s generated speech, 133
+  frames at 30 Hz, 52 ARKit channels, 99.47 ms inference (0.0225 real-time
+  factor). All 52 ARKit channels are explicitly mapped; 11 OpenXR channels are
+  unmapped. The mapped curves drove the official OpenXR-to-GNM conversion and
+  an MPS/MetalSplat video renderer at 115.25 FPS (7.95 ms p50 / 10.92 ms p95,
+  1.58 GB peak process RSS). The actual clip was inspected and failed visual
+  quality because the head is still flat-color. This is offline audio
+  inference, not live streaming.
 - Both 512×512 outputs were opened and visually inspected. They are blurred,
   flat palette probes with no trained texture or hair and cannot pass the
   photorealistic avatar objective.
@@ -79,10 +125,10 @@ result. No scenery dataset is part of the active work.
   not use it as the real-time backend unless its rasterizer is improved.
 - Per-process GPU utilization and MPS device-memory peak are unavailable in
   the current renderer APIs; device-level telemetry remains unreported.
-- Audit the generated 9-view holdout split, region residuals, and lighting and
-  identity consistency before low-resolution appearance training.
-- Replace flat palette rendering with trained Gaussian appearance and verify
-  likeness against the original views.
+- Replace the soft low-resolution fit with stable profile hair volume and
+  higher-frequency appearance while retaining a genuine unseen-view test.
+- Diagnose why the profile holdout fails; its 14.89 dB / 0.5104 SSIM result is
+  the current appearance negative control.
 - Add region-specific attachment and penetration checks, including frame
   orientations (the current render parity loop updates centers and scales;
   quaternion deformation is not yet applied in this loop).
@@ -92,6 +138,12 @@ result. No scenery dataset is part of the active work.
   speech synchronization.
 - Render and inspect the final expression and head-rotation video after visual
   quality improves.
+- Replace pointwise mouth material seeding with validated dynamic occlusion or
+  a correspondence-aware expression appearance fit. The current generated
+  reference is a single view and the inspected mouth-seed video has colored
+  splat leaks; do not use that checkpoint as the final avatar.
+- Collect a small held-out expression set and test regional lip, eyelid, tooth
+  and tongue correspondence before resuming full appearance transfer.
 
 ## Additional acceptance gates
 
@@ -138,3 +190,25 @@ the earlier estimate did not separately budget these new gates.
   full GNM PyTorch MPS path with changing jaw and root yaw for 60 seconds at
   512×512; it delivered 124.65 FPS with zero frames above 33.33 ms. The probe
   remains flat-color and does not establish final appearance or audio sync.
+- 2026-12-21: Added a low-resolution, multiview MetalSplat appearance pilot
+  with trainable bounded local offsets and scale. Three-quarter holdout passed
+  the numeric pilot at 28.92 dB / 0.9357 SSIM, but visual softness remains a
+  failure; the profile holdout remains a clear negative control at 14.89 dB /
+  0.5104 SSIM. Verified native GNM smile, jaw, blink and asymmetric control on
+  the trained checkpoint. Measured an offline Wav2ARKit-to-GNM path and
+  inspected its video; it also fails final appearance quality.
+- 2026-12-21: Trained 512px appearance variants on MPS and inspected held-out
+  three-quarter and trained profile images. The broader-offset result reaches
+  27.56 dB / 0.8796 SSIM on the withheld view but still has visible scalp and
+  profile artifacts. Rendered and watched the learned-audio-driven 512px clip:
+  84.65 FPS for 4.42 seconds with separate head yaw. It is a failed visual
+  iteration, not the final demo.
+- 2026-12-22: Ran a matched 512px scale-factor sweep and a denser, reference-
+  derived GNM hair shell. The 8,047-point shell improved the profile silhouette
+  but did not improve held-out PSNR/SSIM and still showed obvious scalp dots.
+  Generated one open-vowel reference and calibrated its fixed camera and seven
+  OpenXR mouth controls with official GLR: 99 mouth landmarks improved from
+  9.01 px median / 11.73 px p95 to 2.27 px / 4.18 px. A sampled tooth/tongue
+  appearance transfer and depth-gated speech render were then watched; cheek
+  leaks remain, so both stay rejected. The 34,748-splat 4.42 s diagnostic ran
+  at 99.2 FPS, but this does not satisfy the 60-second visual acceptance gate.

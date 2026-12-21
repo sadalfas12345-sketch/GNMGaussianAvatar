@@ -1,0 +1,43 @@
+{
+  "source_views": [
+    "view_00.png",
+    "view_01.png",
+    "view_02.png",
+    "view_03.png",
+    "view_05.png",
+    "view_06.png",
+    "view_07.png",
+    "view_08.png"
+  ],
+  "held_out_view": "view_04.png",
+  "voxel_resolution": 256,
+  "grid_bounds_m": [
+    [
+      -0.15000000596046448,
+      0.23999999463558197,
+      -0.1599999964237213
+    ],
+    [
+      0.15000000596046448,
+      0.4300000071525574,
+      0.18000000715255737
+    ]
+  ],
+  "grid_voxel_count": 16777216,
+  "visual_hull_occupied_voxels": 3574054,
+  "visual_hull_surface_points": 182714,
+  "candidate_hair_points_before_cap": 88496,
+  "hair_gaussian_count": 8047,
+  "maximum_count": 16000,
+  "multiview_dark_hair_samples_retained": 8047,
+  "multiview_dark_ratio_threshold": 0.55,
+  "mean_shell_offset_m": 0.013050558976829052,
+  "p95_shell_offset_m": 0.027135204523801804,
+  "runtime_seconds": 2.3554369160001443,
+  "attachment_file": "outputs/references/hair_shell_055_r256/hair_attachment.npz",
+  "projection_overlays": "outputs/references/hair_shell_055_r256/overlays",
+  "limits": [
+    "visual hull is silhouette-derived and cannot recover hidden concavities",
+    "hair shell remains an appearance proxy until rendered and inspected"
+  ]
+}

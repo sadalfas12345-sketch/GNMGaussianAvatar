@@ -33,6 +33,7 @@ outputs/references/camera_fit/**
 !outputs/references/camera_fit/*.json
 !outputs/references/camera_fit/*.png
 checkpoints/
+/models/
 *.ply
 *.splat
 *.splat2

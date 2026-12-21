@@ -10,14 +10,16 @@
         "image sharpness and occlusion audit"
       ],
       "score": null,
-      "status": "nine candidate views generated from the existing three-view source; GLR detected 9/9; identity/lighting review and holdout audit remain partial",
+      "status": "nine candidate neutral views plus one same-camera open-vowel expression reference; GLR detected all 9 neutral views and the new expression; cross-expression identity review remains partial",
       "evidence": [
         "assets/references/00_front.png",
         "assets/references/01_three_quarter.png",
         "assets/references/02_profile.png",
         "assets/references/expanded/nine_view_source.png",
         "assets/references/expanded/metadata.json",
-        "outputs/references/expanded/landmark_report.json"
+        "outputs/references/expanded/landmark_report.json",
+        "assets/references/expressions/view_03_open_vowel.png",
+        "evidence/appearance/expression_reference_pair.png"
       ]
     },
     "tripo_reconstruction": {
@@ -48,11 +50,13 @@
         "fixed attachment retention under deformation"
       ],
       "score": null,
-      "status": "shared-identity camera calibration passed numeric PnP gate on 9/9 candidate views; regional Gaussian deformation correspondence remains unscored",
+      "status": "shared-identity camera calibration passed numeric PnP gate on 9/9 neutral candidate views. One open-vowel expression was refit from 437 stable GLR inliers; 99 mouth landmarks improved from 9.01 px median / 11.73 px p95 to 2.27 px / 4.18 px. Tooth/tongue color transfer still leaks in animation; regional dynamic correspondence remains failed/unscored",
       "evidence": [
         "benchmarks/m5_gnm_attachment.json",
         "outputs/metal_head/expression_pose_grid.png",
-        "outputs/references/camera_fit/camera_calibration_report.json"
+        "outputs/references/camera_fit/camera_calibration_report.json",
+        "evidence/appearance/open_vowel_expression_fit.json",
+        "evidence/appearance/open_vowel_expression_fit.png"
       ]
     },
     "deformation_transfer": {
@@ -76,8 +80,110 @@
         "geometry and opacity drift"
       ],
       "score": null,
-      "status": "not_trained",
-      "evidence": []
+      "status": "512px appearance and reference-derived hair-shell fits visually fail. A 34,748-splat hair shell did not improve held-out PSNR/SSIM and profile scalp stippling remains",
+      "evidence": [
+        "evidence/appearance/holdout_threequarter_128_report.json",
+        "evidence/appearance/holdout_profile_128_report.json",
+        "evidence/appearance/128px_holdout_comparison.png",
+        "evidence/appearance/deformation_smoke_128.png",
+        "evidence/appearance/overlap_512_report.json",
+        "evidence/appearance/scalp_only_512_report.json",
+        "evidence/appearance/512px_view_comparison.png",
+        "evidence/appearance/visibility_scale030_512_report.json",
+        "evidence/appearance/visibility_scale040_512_report.json",
+        "evidence/appearance/hair_shell_512_candidate_report.json",
+        "evidence/appearance/hair_shell_r256_512_report.json",
+        "evidence/appearance/shell_compare_profile_512.png",
+        "evidence/appearance/shell_compare_heldout_512.png"
+      ],
+      "pilot_results": {
+        "backend": "MetalSplat / PyTorch MPS",
+        "resolution": [
+          128,
+          136
+        ],
+        "gaussian_count": 26701,
+        "training_views": 8,
+        "iterations": 100,
+        "views_per_step": 8,
+        "unseen_three_quarter": {
+          "view": "view_04.png",
+          "psnr_db": 28.92449951171875,
+          "ssim": 0.9356971979141235
+        },
+        "unseen_profile_negative_control": {
+          "view": "view_06.png",
+          "psnr_db": 14.890700340270996,
+          "ssim": 0.5103628635406494
+        },
+        "visual_review": "Three-quarter output preserves face shape but is soft; profile output misses hair bun and has visible splat artifacts. No passing score assigned.",
+        "reports": [
+          "evidence/appearance/holdout_threequarter_128_report.json",
+          "evidence/appearance/holdout_profile_128_report.json"
+        ],
+        "comparison": "evidence/appearance/128px_holdout_comparison.png"
+      },
+      "pilot_results_512": {
+        "backend": "MetalSplat / PyTorch MPS",
+        "resolution": [
+          512,
+          545
+        ],
+        "gaussian_count": 26701,
+        "iterations": 250,
+        "training_views": 8,
+        "views_per_step": 8,
+        "unseen_three_quarter": {
+          "view": "view_04.png",
+          "psnr_db": 27.563762664794922,
+          "ssim": 0.8795789480209351
+        },
+        "trained_profile": {
+          "view": "view_06.png",
+          "psnr_db": 28.074878692626953,
+          "ssim": 0.8404898643493652
+        },
+        "training_seconds": 38.69618841699984,
+        "peak_process_rss_bytes": 754892800,
+        "visual_review": "Face likeness and features are recognizable. Hair has splat holes, profile artifacts and softness; no passing quality score assigned.",
+        "evidence": [
+          "evidence/appearance/overlap_512_report.json",
+          "evidence/appearance/512px_view_comparison.png"
+        ]
+      },
+      "scale_and_hair_shell_pilot_512": {
+        "backend": "MetalSplat / PyTorch MPS",
+        "resolution": [
+          512,
+          545
+        ],
+        "iterations": 250,
+        "training_views": 8,
+        "views_per_step": 8,
+        "held_out_view": "view_04.png",
+        "no_shell_scale_030": {
+          "gaussian_count": 26701,
+          "psnr_db": 28.76154136657715,
+          "ssim": 0.8820463418960571,
+          "training_seconds": 32.95935216700036
+        },
+        "no_shell_scale_040": {
+          "gaussian_count": 26701,
+          "psnr_db": 28.342506408691406,
+          "ssim": 0.8877357840538025,
+          "training_seconds": 34.76467524999998
+        },
+        "reference_derived_hair_shell": {
+          "gaussian_count": 34748,
+          "hair_shell_gaussians": 8047,
+          "psnr_db": 27.57815933227539,
+          "ssim": 0.8840962052345276,
+          "training_seconds": 36.549954167000124,
+          "peak_process_rss_bytes": 777207808
+        },
+        "visual_review": "Profile hair volume improves modestly; scalp points remain visibly dotted. The shell fit has lower held-out PSNR/SSIM than the matched 26,701-Gaussian scale-0.40 run. No passing score assigned.",
+        "comparison": "evidence/appearance/shell_compare_profile_512.png"
+      }
     },
     "animation": {
       "criteria": [
@@ -87,13 +193,76 @@
         "steady-state playback fps"
       ],
       "score": null,
-      "status": "60-second jaw plus root-yaw loop meets 30 FPS on the colored probe; no audio, full expression coverage or photorealism",
+      "status": "offline Wav2ARKit-to-GNM rendering measured. Learned curves plus gain calibration create visible jaw motion, but the actual inspected mouth-seeded video has colored inner-mouth splats leaking around cheeks; no live stream test",
       "evidence": [
         "outputs/metal_head/expression_pose_grid.png",
         "outputs/metal_head/render_report.json",
         "outputs/backend_512/gnm_mps/metalsplat_report.json",
         "outputs/backend_512/gnm_mps/metalsplat_mps_dynamic.png"
-      ]
+      ],
+      "offline_audio_evidence": {
+        "audio_duration_seconds": 4.422375,
+        "inference_provider": "ONNX Runtime CPUExecutionProvider",
+        "inference_seconds": 0.09946708299958118,
+        "real_time_factor": 0.022491779417073674,
+        "frames": 133,
+        "arkit_channels_mapped": 52,
+        "openxr_channels_unmapped": 11,
+        "render_fps": 115.24645627978498,
+        "render_frame_latency_p50_ms": 7.954041999994388,
+        "render_frame_latency_p95_ms": 10.921575200018196,
+        "peak_process_rss_bytes": 1582612480,
+        "visual_review": "Actual clip inspected; flat-color appearance fails final quality. Offline utterance pipeline; not streaming.",
+        "evidence": [
+          "evidence/audio/audio_inference_report.json",
+          "evidence/audio/audio_gnm_render_report.json",
+          "evidence/audio/audio_demo_midframe.png",
+          "evidence/audio/mouthseed_depthtest_report.json",
+          "evidence/audio/mouthseed_depthtest_frame.png",
+          "evidence/audio/mouthseed_depthtest_diagnostic.mp4"
+        ]
+      },
+      "appearance_audio_demo": {
+        "video_resolution": [
+          512,
+          512
+        ],
+        "duration_seconds": 4.422375,
+        "frames": 133,
+        "device": "GNM PyTorch MPS + MetalSplat on M5",
+        "inference_provider": "ONNX Runtime CPUExecutionProvider",
+        "controller_inference_seconds": 0.09946708299958118,
+        "offline_render_fps": 84.6536599182464,
+        "render_frame_latency_p50_ms": 11.295333000134633,
+        "render_frame_latency_p95_ms": 16.77326639996863,
+        "peak_process_rss_bytes": 1586626560,
+        "video_inspected": true,
+        "visual_review": "Visible mouth movement and a separate small head yaw are present. Hairline/skin splat artifacts, floating pixels and facial texture softness remain; this is not acceptable final quality.",
+        "evidence": [
+          "evidence/audio/appearance_audio_render_report.json",
+          "evidence/audio/appearance_audio_midframe.png"
+        ]
+      },
+      "expression_reference_speech_diagnostic": {
+        "duration_seconds": 4.422375,
+        "frames": 133,
+        "motion_source": "Wav2ARKit learned ARKit curves mapped to OpenXR and official GNM conversion",
+        "jaw_drop_gain": 3.0,
+        "speech_lip_gain": 1.5,
+        "render_device": "GNM PyTorch MPS + MetalSplat on M5",
+        "render_fps": 99.73928114419735,
+        "frame_latency_p50_ms": 9.702374999505992,
+        "frame_latency_p95_ms": 10.08895039994968,
+        "peak_process_rss_bytes": 1595359232,
+        "interior_gaussian_visibility_mean_after_depth_test": 0.24840673111349804,
+        "video_inspected": true,
+        "visual_review": "Colored mouth splats still leak around the cheeks. This diagnostic fails and is not the final demo.",
+        "evidence": [
+          "evidence/audio/mouthseed_depthtest_report.json",
+          "evidence/audio/mouthseed_depthtest_frame.png",
+          "evidence/audio/mouthseed_depthtest_diagnostic.mp4"
+        ]
+      }
     },
     "final_video": {
       "criteria": [
@@ -103,8 +272,10 @@
         "visual defects"
       ],
       "score": null,
-      "status": "not_rendered",
-      "evidence": []
+      "status": "diagnostic_rendered_but_failed_visual_gate",
+      "evidence": [
+        "evidence/audio/mouthseed_depthtest_diagnostic.mp4"
+      ]
     }
   },
   "positive_control": {
@@ -117,8 +288,8 @@
     ]
   },
   "negative_control": {
-    "source": "first sparse colored-splat render with holes",
-    "evidence": "not retained as a delivery artifact",
+    "source": "profile-held-out 128px Gaussian appearance pilot and earlier sparse colored-splat render",
+    "evidence": "evidence/appearance/holdout_profile_128_report.json; evidence/appearance/128px_holdout_comparison.png",
     "use": "sampling coverage regression check"
   },
   "renderer_benchmark": {
@@ -212,5 +383,15 @@
     "peak_process_rss_bytes": 1659338752,
     "visual_status": "flat-color diagnostic; fails photoreal appearance goal",
     "report": "outputs/backend_512/gnm_mps/metalsplat_report.json"
+  },
+  "appearance_pilot_best_result": {
+    "view": "view_04.png",
+    "resolution": [
+      128,
+      136
+    ],
+    "psnr_db": 28.92449951171875,
+    "ssim": 0.9356971979141235,
+    "caveat": "visually soft; pilot only"
   }
 }

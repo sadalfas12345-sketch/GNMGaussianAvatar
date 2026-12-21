@@ -1,0 +1,143 @@
+{
+  "host": "Apple M5 16 GB",
+  "backend": "MetalSplat / PyTorch MPS",
+  "iterations": 250,
+  "resolution": [
+    512,
+    545
+  ],
+  "gaussian_count": 26701,
+  "training_views": [
+    "view_00.png",
+    "view_01.png",
+    "view_02.png",
+    "view_03.png",
+    "view_05.png",
+    "view_06.png",
+    "view_07.png",
+    "view_08.png"
+  ],
+  "held_out_view": "view_04.png",
+  "optimized_parameters": [
+    "per-Gaussian RGB",
+    "opacity",
+    "bounded local-frame center offsets",
+    "bounded Gaussian scales"
+  ],
+  "initial_gaussian_scale_factor": 0.55,
+  "maximum_center_offset_m": 0.03,
+  "offset_mode": "all",
+  "movable_center_count": 26701,
+  "movable_center_fraction": 1.0,
+  "offset_regularization": 20.0,
+  "scale_regularization": 0.25,
+  "scale_log_bound": 0.7,
+  "views_per_step": 8,
+  "mean_center_offset_m": 0.007968675345182419,
+  "p95_center_offset_m": 0.01901029236614704,
+  "max_center_offset_m": 0.030000003054738045,
+  "fixed_parameters": [
+    "GNM identity",
+    "GNM topology",
+    "triangle attachments",
+    "quaternions"
+  ],
+  "training_seconds": 38.6961884169998,
+  "loss_samples": [
+    {
+      "step": 1,
+      "loss": 0.07089413702487946
+    },
+    {
+      "step": 26,
+      "loss": 0.03986885026097298
+    },
+    {
+      "step": 51,
+      "loss": 0.03615446388721466
+    },
+    {
+      "step": 76,
+      "loss": 0.0345475859940052
+    },
+    {
+      "step": 101,
+      "loss": 0.03365517407655716
+    },
+    {
+      "step": 126,
+      "loss": 0.03281373903155327
+    },
+    {
+      "step": 151,
+      "loss": 0.0323508121073246
+    },
+    {
+      "step": 176,
+      "loss": 0.031906917691230774
+    },
+    {
+      "step": 201,
+      "loss": 0.031552791595458984
+    },
+    {
+      "step": 226,
+      "loss": 0.031126581132411957
+    },
+    {
+      "step": 250,
+      "loss": 0.0308099202811718
+    }
+  ],
+  "view_metrics": {
+    "view_00.png": {
+      "psnr_db": 28.701818466186523,
+      "ssim": 0.853803277015686
+    },
+    "view_01.png": {
+      "psnr_db": 24.551183700561523,
+      "ssim": 0.866095781326294
+    },
+    "view_02.png": {
+      "psnr_db": 29.851533889770508,
+      "ssim": 0.9045758843421936
+    },
+    "view_03.png": {
+      "psnr_db": 28.938867568969727,
+      "ssim": 0.896154522895813
+    },
+    "view_04.png": {
+      "psnr_db": 27.563762664794922,
+      "ssim": 0.8795789480209351
+    },
+    "view_05.png": {
+      "psnr_db": 22.2348690032959,
+      "ssim": 0.869123637676239
+    },
+    "view_06.png": {
+      "psnr_db": 28.074878692626953,
+      "ssim": 0.8404898643493652
+    },
+    "view_07.png": {
+      "psnr_db": 28.69152069091797,
+      "ssim": 0.890549898147583
+    },
+    "view_08.png": {
+      "psnr_db": 30.29387664794922,
+      "ssim": 0.8979342579841614
+    }
+  },
+  "train_mean_psnr_db": 27.66731858253479,
+  "holdout_psnr_db": 27.563762664794922,
+  "holdout_ssim": 0.8795789480209351,
+  "gaussians_with_multiview_color_observation": 24805,
+  "mean_training_views_observing_gaussian": 4.778847234185985,
+  "peak_process_rss_bytes": 754892800,
+  "checkpoint": "checkpoints/gnm_gaussian_overlap512.pt",
+  "limits": [
+    "low-resolution appearance fit",
+    "hair volume remains limited by mesh-bound splat offsets",
+    "no high-frequency appearance score",
+    "not a final realism result"
+  ]
+}

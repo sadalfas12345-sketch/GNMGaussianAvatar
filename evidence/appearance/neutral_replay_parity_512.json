@@ -1,0 +1,12 @@
+{
+  "source_training_render": "outputs/appearance_overlap512/view_04_render.png",
+  "native_gnm_neutral_replay": "outputs/checkpoint_validation512/neutral.png",
+  "shape": [
+    545,
+    512,
+    3
+  ],
+  "psnr_db": 90.2829818725586,
+  "ssim": 0.9999997019767761,
+  "mae_0_1": 2.3891436740086647e-07
+}

@@ -1,0 +1,143 @@
+# M5 appearance and audio experiments
+
+The current results are development evidence, not an accepted avatar. See
+[`../quality_report.json`](../quality_report.json) and the visual comparisons
+under [`../evidence/appearance/`](../evidence/appearance/).
+
+## MPS appearance fit
+
+The trainer keeps the fitted 253-D GNM identity and topology fixed. It starts
+with GNM triangle attachments, samples colors from calibrated reference views,
+then optimizes per-splat color, opacity, bounded center offsets and scale with
+MetalSplat autograd. Checkpoints stay out of Git because they are large.
+
+Run from the repository root in a Python environment with PyTorch MPS, GNM,
+MetalSplat, OpenCV and Pillow installed:
+
+```bash
+PYTHONPATH=src:vendor/GNM:vendor/metalsplat/src \
+  /path/to/python scripts/train_gnm_gaussians_mps.py \
+  --width 512 --iterations 250 --views-per-step 8 \
+  --scale-factor 0.55 --max-offset 0.03 --offset-mode all \
+  --holdout view_04.png \
+  --output outputs/appearance_overlap512 \
+  --checkpoint checkpoints/gnm_gaussian_overlap512.pt
+```
+
+`view_04.png` is excluded from optimization and used as an unseen three-quarter
+view. For the profile negative control, use `--holdout view_06.png`. The script
+writes per-view PSNR and SSIM, training time, process peak RSS, learned scale
+and offset bounds, renders, and a local checkpoint. It does not assign a
+passing realism score.
+
+To inspect the saved appearance on native GNM expressions:
+
+```bash
+PYTHONPATH=src:vendor/GNM:vendor/metalsplat/src \
+  /path/to/python scripts/render_gnm_gaussian_checkpoint.py \
+  --checkpoint checkpoints/gnm_gaussian_overlap512.pt \
+  --width 512 --view view_04.png \
+  --output outputs/checkpoint_validation512
+```
+
+## Audio-driven GNM clip
+
+The pinned Wav2ARKit model is Apache-2.0. Weights are not committed. Fetch and
+verify the revision and both ONNX files with:
+
+```bash
+python3 scripts/download_wav2arkit.py
+```
+
+The input must be mono 16 kHz signed PCM WAV. Run learned audio inference in an
+environment with ONNX Runtime:
+
+```bash
+PYTHONPATH=src /path/to/audio-python scripts/infer_wav2arkit.py \
+  path/to/speech_16k.wav --output outputs/audio_demo/audio_curves.npz
+```
+
+Then use the trained GNM-bound appearance checkpoint. Head yaw is a separate
+small demo curve; Wav2ARKit predicts facial motion, not head pose:
+
+```bash
+PYTHONPATH=src:vendor/GNM:vendor/metalsplat/src \
+  /path/to/mps-python scripts/render_audio_driven_head.py \
+  --audio path/to/speech_16k.wav \
+  --curves outputs/audio_demo/audio_curves.npz \
+  --checkpoint checkpoints/gnm_gaussian_overlap512.pt \
+  --output outputs/audio_demo/avatar_speech.mp4
+```
+
+The measured clip is offline, not a live streaming controller. Its video and
+reports were inspected and remain below the visual acceptance gate because of
+scalp holes, profile defects and facial softness.
+
+## Recorded comparisons
+
+- The 128px three-quarter holdout reached 28.92 dB PSNR / 0.9357 SSIM but was
+  visibly soft.
+- The 128px profile holdout reached 14.89 dB / 0.5104 SSIM and failed visibly.
+- The 512px overlap run reached 27.56 dB / 0.8796 SSIM on the unseen
+  three-quarter view; the face is recognizable, but scalp coverage and profile
+  artifacts remain.
+- A scalp-only offset run was measured separately because unrestricted offsets
+  had created artifacts. It reduced the 512px three-quarter result to 25.67 dB
+  / 0.8657 SSIM and is retained as another failed iteration.
+
+The score fields remain `null` until the criteria have an independent,
+calibrated visual benchmark; these PSNR and SSIM values are evidence, not a
+photorealism score.
+
+## 2026-12-22: scale sweep, hair shell, and open-mouth alignment
+
+The 512px scale sweep used the same eight training views, `view_04.png` as
+holdout, and eight views per step. A 0.30 initial scale produced 28.76 dB /
+0.8820 SSIM in 32.96 s; 0.40 produced 28.34 dB / 0.8877 SSIM in 34.76 s.
+The smaller splats look sharper but more dotted. Neither is a visual pass.
+
+The hair-shell generator carves a 256³ visual hull from the eight calibration
+views, filters by multiview dark-hair observations, and binds 8,047 shell
+samples to candidate GNM skin triangles. Testing 24 candidate triangles per
+sample reduced mean / p95 offset to 13.1 mm / 27.1 mm. The resulting 34,748
+Gaussian fit took 36.55 s and scored 27.58 dB / 0.8841 SSIM on `view_04.png`.
+The profile bun outline is more present, but scalp stippling remains and the
+holdout metric is lower than the no-shell 0.40 fit. The visual comparison is
+`evidence/appearance/shell_compare_profile_512.png`.
+
+To make the speech test diagnosable, one same-camera open-vowel reference was
+generated from the neutral `view_03.png`. Official GLR detected 729 points.
+Using 437 stable landmarks to refit the camera and 99 mouth landmarks to fit
+seven OpenXR controls reduced mouth reprojection error from 9.01 px median /
+11.73 px p95 to 2.27 px / 4.18 px. This is evidence for that one camera and
+expression only.
+
+Sampling teeth, gum and tongue colors from that image initially caused color
+leakage. The animated 512px diagnostic, after a lip-aperture and dynamic
+2px-cell outer-surface depth test, still shows those colored splats across the
+cheeks. We watched the video. It is rejected and is not the final demo. The
+34,748-Gaussian loop rendered 133 frames at 99.74 FPS, 9.70 ms p50 / 10.09 ms
+p95, and 1.60 GB peak process RSS. That short offline result does not validate
+the 60-second playback gate.
+
+Reproduce the expression fit and the failed transfer diagnostic with:
+
+```bash
+PYTHONPATH=src:vendor/GNM /path/to/python \
+  scripts/fit_openxr_expression_to_reference.py
+PYTHONPATH=src:vendor/GNM /path/to/python \
+  scripts/seed_mouth_appearance.py \
+  --checkpoint checkpoints/gnm_gaussian_hair_shell512_r256.pt \
+  --output checkpoints/gnm_gaussian_hair_shell512_mouthseed.pt
+PYTHONPATH=src:vendor/GNM:vendor/metalsplat/src /path/to/mps-python \
+  scripts/render_audio_driven_head.py \
+  --checkpoint checkpoints/gnm_gaussian_hair_shell512_mouthseed.pt \
+  --audio outputs/audio_demo/speech_16k.wav \
+  --curves outputs/audio_demo/audio_curves.npz \
+  --jaw-gain 3 --lip-gain 1.5 \
+  --output outputs/audio_demo/diagnostic.mp4
+```
+
+The 2D mouth fit is a useful diagnostic, but the appearance transfer and
+animated result remain below acceptance. Do not use the seeded checkpoint as
+the final avatar.
