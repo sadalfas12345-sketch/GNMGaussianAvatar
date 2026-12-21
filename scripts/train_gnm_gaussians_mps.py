@@ -131,6 +131,8 @@ def main() -> None:
     parser.add_argument("--scalp-scale-factor", type=float)
     parser.add_argument("--hair-scale-factor", type=float, default=0.4,
                         help="Independent multiplier for appended hair-shell Gaussian scales")
+    parser.add_argument("--skin-density-factor", type=int, choices=(1, 4), default=1,
+                        help="Use four area-stratified GNM attachments per skin triangle instead of its centroid")
     parser.add_argument("--max-offset", type=float, default=0.03)
     parser.add_argument("--offset-mode", choices=["all", "dark_surface"], default="dark_surface")
     parser.add_argument("--offset-regularization", type=float, default=20.0)
@@ -162,6 +164,25 @@ def main() -> None:
     binding_ids = np.asarray(base_binding["triangle_ids"], np.int32)
     binding_bary = np.asarray(base_binding["barycentric"], np.float32)
     binding_scales = np.asarray(base_binding["scales"], np.float32)
+    if args.skin_density_factor == 4:
+        skin_triangles = np.asarray(gnm.triangle_indices_for_group("skin"), np.int32)
+        skin_rows = np.isin(binding_ids, skin_triangles)
+        four_point_bary = np.asarray([
+            [1 / 3, 1 / 3, 1 / 3],
+            [2 / 3, 1 / 6, 1 / 6],
+            [1 / 6, 2 / 3, 1 / 6],
+            [1 / 6, 1 / 6, 2 / 3],
+        ], np.float32)
+        expanded_ids, expanded_bary, expanded_scales = [], [], []
+        for index, (triangle_id, barycentric, scale) in enumerate(zip(
+                binding_ids, binding_bary, binding_scales, strict=True)):
+            samples = four_point_bary if skin_rows[index] else barycentric[None]
+            expanded_ids.extend([triangle_id] * len(samples))
+            expanded_bary.extend(samples)
+            expanded_scales.extend([scale] * len(samples))
+        binding_ids = np.asarray(expanded_ids, np.int32)
+        binding_bary = np.asarray(expanded_bary, np.float32)
+        binding_scales = np.asarray(expanded_scales, np.float32)
     initial_local_offsets = np.zeros((len(binding_ids), 3), np.float32)
     base_count = len(binding_ids)
     # Identity is the local-frame neutral for mesh-bound skin splats: evaluate()
@@ -459,6 +480,7 @@ def main() -> None:
         "host": "Apple M5 16 GB", "backend": "MetalSplat / PyTorch MPS",
         "iterations": args.iterations, "resolution": [width, data[paths[0].name][1].shape[0]],
         "gaussian_count": int(len(means)), "hair_shell_gaussian_count": int(hair_count),
+        "skin_density_factor": int(args.skin_density_factor),
         "hair_binding": str(args.hair_binding) if args.hair_binding else None,
         "training_views": train_names, "held_out_view": args.holdout,
         "optimized_parameters": [

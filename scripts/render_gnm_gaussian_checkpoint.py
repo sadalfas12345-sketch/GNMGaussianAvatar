@@ -43,8 +43,12 @@ def main() -> None:
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument("--width", type=int, default=256)
     parser.add_argument("--view", default="view_04.png")
+    parser.add_argument("--scale-multiplier", type=float, default=1.0,
+                        help="Render-only multiplier for all checkpoint Gaussian scales")
     parser.add_argument("--output", type=Path, default=Path("outputs/checkpoint_validation"))
     args = parser.parse_args()
+    if args.scale_multiplier <= 0:
+        raise ValueError("scale-multiplier must be positive")
     if not torch.backends.mps.is_available():
         raise RuntimeError("MPS is unavailable; refusing CPU fallback")
     torch.set_default_device("mps")
@@ -112,6 +116,7 @@ def main() -> None:
     foreground_mask = foreground.astype(bool)
     neutral_t = torch.as_tensor(neutral_np, dtype=torch.float32, device="mps")
     neutral_means, neutral_rots, neutral_scales = attachment.evaluate(neutral_t, faces)
+    neutral_scales = neutral_scales * args.scale_multiplier
     sh_degree = int(checkpoint.get("sh_degree", 0))
     model = GaussianModel(neutral_means, scales=neutral_scales,
                           quats=matrix_to_quaternion(neutral_rots), sh_degree=sh_degree,
@@ -145,6 +150,7 @@ def main() -> None:
         with torch.no_grad():
             mesh = gnm_torch(identity_t, expr, zero_pose, zero_translation)[0]
             means_i, rot_i, scales_i = attachment.evaluate(mesh, faces)
+            scales_i = scales_i * args.scale_multiplier
             model.means.copy_(means_i)
             model.raw_scales.copy_(scales_i.clamp_min(1e-8).log())
             model.raw_quats.copy_(matrix_to_quaternion(rot_i))
@@ -171,6 +177,7 @@ def main() -> None:
         "camera_view": args.view, "states": metrics,
         "render_seconds_for_five_states": time.perf_counter() - start,
         "appearance_origin": "trained MetalSplat GNM-bound checkpoint",
+        "render_only_scale_multiplier": args.scale_multiplier,
         "checkpoint_training_resolution": checkpoint.get("resolution"),
         "validation_scope": "native GNM control and attached Gaussian appearance smoke test; not an appearance pass",
     }

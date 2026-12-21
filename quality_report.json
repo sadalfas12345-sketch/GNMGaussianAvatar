@@ -115,7 +115,11 @@
         "evidence/appearance/512_corrected_hair_frames_three_view_comparison.png",
         "evidence/attachment/gnm_region_attachment_invalid_baseline.json",
         "evidence/attachment/gnm_region_attachment_orthonormal512.json",
-        "outputs/appearance/sh_degree1_shell_orthonormal256_512/training_report.json"
+        "outputs/appearance/sh_degree1_shell_orthonormal256_512/training_report.json",
+        "evidence/appearance/hair_shell_8k_vs_16k_proxy.png",
+        "evidence/appearance/scale_sweep_front_512.png",
+        "evidence/appearance/sh_degree1_vs_2_proxy_three_views.png",
+        "evidence/appearance/skin_density_proxy_three_views.png"
       ],
       "pilot_results": {
         "backend": "MetalSplat / PyTorch MPS",
@@ -618,6 +622,102 @@
           "evidence/attachment/gnm_region_attachment_invalid_baseline.json",
           "evidence/attachment/gnm_region_attachment_orthonormal512.json"
         ]
+      },
+      "appearance_capacity_diagnostics": {
+        "visual_gate": "failed; all comparisons visually inspected",
+        "render_scale_sweep_512": {
+          "same_checkpoint_and_front_camera": true,
+          "samples": [
+            {
+              "scale_multiplier": 0.5,
+              "foreground_coverage_fraction_gt_0p5": 0.8044981407,
+              "background_fraction_coverage_gt_0p1": 0.0346338841,
+              "front_psnr_db": 20.2675,
+              "front_ssim": 0.70176,
+              "mean_absolute_luma_gradient": 0.0127608
+            },
+            {
+              "scale_multiplier": 0.75,
+              "foreground_coverage_fraction_gt_0p5": 0.9503666313,
+              "background_fraction_coverage_gt_0p1": 0.06241817,
+              "front_psnr_db": 26.9153,
+              "front_ssim": 0.85266,
+              "mean_absolute_luma_gradient": 0.00696886
+            },
+            {
+              "scale_multiplier": 1.0,
+              "foreground_coverage_fraction_gt_0p5": 0.9754409283,
+              "background_fraction_coverage_gt_0p1": 0.0918011549,
+              "front_psnr_db": 32.4917,
+              "front_ssim": 0.9186,
+              "mean_absolute_luma_gradient": 0.00455866
+            }
+          ],
+          "interpretation": "Smaller splats expose sharper texture but create visible holes; larger splats improve coverage and pixel metrics while visibly blurring details. Scale-only adjustment is rejected."
+        },
+        "skin_density_proxy": {
+          "resolution": [
+            128,
+            136
+          ],
+          "iterations": 80,
+          "scale_factor": 0.2,
+          "hair_scale_factor": 1.0,
+          "same_8_training_views_and_view04_holdout": true,
+          "one_per_skin_triangle": {
+            "gaussian_count": 34747,
+            "holdout_psnr_db": 29.7014789581,
+            "holdout_ssim": 0.9347438216,
+            "training_seconds": 3.5637,
+            "peak_process_rss_bytes": 774701056
+          },
+          "four_area_stratified_points_per_skin_triangle": {
+            "gaussian_count": 103486,
+            "holdout_psnr_db": 29.2071380615,
+            "holdout_ssim": 0.9532612562,
+            "training_seconds": 9.1391,
+            "peak_process_rss_bytes": 850771968
+          },
+          "visual_review": "SSIM rose by 0.01852 while PSNR fell by 0.49434 dB. Inspected front, three-quarter and profile show no meaningful detail improvement; face remains soft. Do not run this 3x larger model at full resolution."
+        },
+        "hair_shell_density_proxy": {
+          "resolution": [
+            128,
+            136
+          ],
+          "iterations": 80,
+          "same_8_training_views_and_view04_holdout": true,
+          "hair_8046": {
+            "gaussian_count": 34747,
+            "holdout_psnr_db": 29.2267456055,
+            "holdout_ssim": 0.9526978135,
+            "training_seconds": 4.069,
+            "peak_process_rss_bytes": 774914048
+          },
+          "hair_16092": {
+            "gaussian_count": 42793,
+            "holdout_psnr_db": 29.5543823242,
+            "holdout_ssim": 0.9541987777,
+            "training_seconds": 4.291,
+            "peak_process_rss_bytes": 783761408
+          },
+          "visual_review": "Holdout gain is +0.32764 dB / +0.00150 SSIM. The inspected profile retains speckled scalp and the bun silhouette mismatch. Higher shell count alone is rejected."
+        },
+        "view_dependent_degree2_proxy": {
+          "resolution": [
+            128,
+            136
+          ],
+          "iterations": 80,
+          "gaussian_count": 34747,
+          "training_seconds": 4.0304,
+          "peak_process_rss_bytes": 778502144,
+          "degree1_holdout_psnr_db": 29.2267456055,
+          "degree1_holdout_ssim": 0.9526978135,
+          "degree2_holdout_psnr_db": 28.9486846924,
+          "degree2_holdout_ssim": 0.9527818561,
+          "visual_review": "Degree 2 loses 0.27806 dB PSNR and adds 0.000084 SSIM; inspected views show no meaningful change. Reject degree 2."
+        }
       }
     },
     "animation": {
