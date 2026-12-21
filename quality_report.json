@@ -867,7 +867,7 @@
         "steady-state playback fps"
       ],
       "score": null,
-      "status": "5.42-second fixed-camera audio-driven speech with a 1-second explicit GNM smile lead-in was rendered and inspected. Wav2ARKit curves drive OpenXR and official GNM; separate root yaw is applied. 163 frames rendered at 21.60 FPS, p50 44.91 ms / p95 58.66 ms; 1.63 GB peak RSS. The video has visible mouth speckling and subtle speech motion; fails visual quality and 30 FPS end-to-end gate; score null.",
+      "status": "Latest 5.42-second 512x512 fixed-camera expression-and-speech clip was inspected. A 256x256 auxiliary outer-depth pass reduced frame-loop median from 44.91 ms to 36.51 ms and raised measured loop throughput from 21.60 to 27.14 FPS; p95 39.15 ms, peak RSS 1.62 GB. The 128x128 pass was slower at 26.72 FPS and was rejected. Visible lip/cheek speckling and subtle speech remain, so visual and 30 FPS gates fail; score null.",
       "evidence": [
         "outputs/metal_head/expression_pose_grid.png",
         "outputs/metal_head/render_report.json",
@@ -878,7 +878,11 @@
         "evidence/animation/dense_skin_scale030_speech_diagnostic.mp4",
         "evidence/animation/dense_skin_scale030_speech_report.json",
         "evidence/animation/expression_and_speech_512_diagnostic.mp4",
-        "evidence/animation/expression_and_speech_512_diagnostic.json"
+        "evidence/animation/expression_and_speech_512_diagnostic.json",
+        "evidence/animation/expression_and_speech_512_occ256.mp4",
+        "evidence/animation/expression_and_speech_512_occ256.json",
+        "evidence/animation/expression_and_speech_512_occ128.mp4",
+        "evidence/animation/expression_and_speech_512_occ128.json"
       ],
       "offline_audio_evidence": {
         "audio_duration_seconds": 4.422375,
@@ -990,6 +994,52 @@
           "evidence/animation/dense_skin_scale030_speech_diagnostic.mp4",
           "evidence/animation/dense_skin_scale030_speech_report.json"
         ]
+      },
+      "latest_occlusion_benchmark": {
+        "final_resolution": [
+          512,
+          512
+        ],
+        "frames": 163,
+        "duration_seconds": 5.422375,
+        "mps_gnm_and_metalsplat": true,
+        "runs": [
+          {
+            "occlusion_resolution": 512,
+            "render_loop_fps": 21.6035,
+            "frame_latency_p50_ms": 44.9097,
+            "frame_latency_p95_ms": 58.6612,
+            "outer_depth_p50_ms": 11.6475,
+            "peak_process_rss_bytes": 1625833472,
+            "visual_review": "Speckled mouth and cheek; failed"
+          },
+          {
+            "occlusion_resolution": 256,
+            "render_loop_fps": 27.1385,
+            "frame_latency_p50_ms": 36.5056,
+            "frame_latency_p95_ms": 39.1499,
+            "outer_depth_p50_ms": 4.0901,
+            "peak_process_rss_bytes": 1619329024,
+            "visual_review": "Inspected; speech subtle and mouth/cheek speckles persist; failed"
+          },
+          {
+            "occlusion_resolution": 128,
+            "render_loop_fps": 26.7204,
+            "frame_latency_p50_ms": 37.166,
+            "frame_latency_p95_ms": 38.6065,
+            "outer_depth_p50_ms": 4.9038,
+            "peak_process_rss_bytes": 1621147648,
+            "visual_review": "Inspected; no visual improvement, rejected"
+          }
+        ],
+        "stage_latency_256_ms_p50": {
+          "gnm_deformation_and_attachment": 9.1896,
+          "aperture_cpu_and_projection": 5.1975,
+          "outer_occlusion": 4.0901,
+          "final_512_render": 3.782,
+          "frame_copy_and_video_write": 1.0406
+        },
+        "scores": null
       }
     },
     "final_video": {

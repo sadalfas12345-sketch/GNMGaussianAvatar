@@ -295,3 +295,5 @@ the earlier estimate did not separately budget these new gates.
   and visible lip/cheek speckles; it fails the visual gate and the 30 FPS
   end-to-end target. The clip is a diagnostic, not a final demo:
   `evidence/animation/expression_and_speech_512_diagnostic.mp4`.
+
+- 2026-12-22: Reduced the auxiliary per-frame occlusion render for the 512×512 speech demo. At 256×256 occlusion resolution, the 163-frame / 5.42-second clip improved from 21.60 FPS (44.91 ms p50) to 27.14 FPS (36.51 ms p50, 39.15 ms p95; 1.62 GB peak RSS). Stage p50: GNM deformation+attachment 9.19 ms, aperture/projection CPU work 5.20 ms, outer-depth pass 4.09 ms, final 512 render 3.78 ms, frame copy/write 1.04 ms. A 128×128 pass was slower at 26.72 FPS and is rejected. Both revised clips were inspected: expression and speech move, but visible lip/cheek speckles remain and the 30 FPS target is still missed. No score assigned. Keep the 256px diagnostic as the faster candidate, not an accepted final. Evidence: `evidence/animation/expression_and_speech_512_occ256.mp4` / `.json`; rejected 128px run under `expression_and_speech_512_occ128.*`.

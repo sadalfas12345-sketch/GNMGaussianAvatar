@@ -56,7 +56,11 @@ def main() -> None:
     parser.add_argument("--camera-view", default="view_03.png")
     parser.add_argument("--jaw-gain", type=float, default=1.0)
     parser.add_argument("--lip-gain", type=float, default=1.0)
+    parser.add_argument("--occlusion-resolution", type=int, default=256,
+                        help="Resolution of the auxiliary outer-surface depth pass; final output remains 512x512")
     args = parser.parse_args()
+    if args.occlusion_resolution < 64 or args.occlusion_resolution > 512:
+        raise ValueError("occlusion-resolution must be between 64 and 512")
     audio_path, curve_path, output_path = args.audio, args.curves, args.output
     temp_path = output_path.with_name("audio_driven_speech_no_audio.mp4")
     curves = np.load(curve_path)
@@ -184,12 +188,22 @@ def main() -> None:
                                 512 * 1.85, 512 * 1.85, 256., 256., 512, 512)
         background = torch.tensor([0.08, 0.08, 0.09], dtype=torch.float32, device="mps")
 
+    occ_scale = args.occlusion_resolution / 512.0
+    occlusion_camera = Camera(camera.R_wc, camera.t_wc, camera.fx * occ_scale,
+                              camera.fy * occ_scale, camera.cx * occ_scale,
+                              camera.cy * occ_scale, args.occlusion_resolution,
+                              args.occlusion_resolution)
+
     output_path.parent.mkdir(parents=True, exist_ok=True)
     writer = cv2.VideoWriter(str(temp_path), cv2.VideoWriter_fourcc(*"mp4v"), 30.0, (512, 512))
     if not writer.isOpened():
         raise RuntimeError("Could not open diagnostic video writer")
     frame_ms = []
     outer_depth_ms = []
+    deformation_ms = []
+    aperture_cpu_ms = []
+    final_render_ms = []
+    frame_copy_write_ms = []
     interior_visible_fraction = []
     interior_depth_visible_fraction = []
     appearance_branch_weights = []
@@ -219,6 +233,9 @@ def main() -> None:
             model.means.copy_(means_i)
             model.raw_scales.copy_(scales_i.clamp_min(1e-8).log())
             model.raw_quats.copy_(matrix_to_quaternion(rotations_i))
+            deformation_start = time.perf_counter()
+            torch.mps.synchronize()
+            deformation_ms.append((time.perf_counter() - t0) * 1000.0)
             if checkpoint is not None and bool(interior_gaussians.any()):
                 # GNM contains separate teeth, gums and tongue surfaces. They
                 # need to disappear when they project beyond the current lip
@@ -243,6 +260,7 @@ def main() -> None:
                 aperture_visible = np.zeros(len(means_i), dtype=bool)
                 valid_ids = np.flatnonzero(inside)
                 aperture_visible[valid_ids] = aperture[projected_y[valid_ids], projected_x[valid_ids]] > 0
+                aperture_cpu_ms.append((time.perf_counter() - deformation_start) * 1000.0)
                 # Depth-test inner anatomy against a per-frame MetalSplat
                 # render of only the outer GNM-bound splats. The former
                 # center-only 2px grid could miss the support of cheek splats.
@@ -252,14 +270,25 @@ def main() -> None:
                 model.raw_opacities.copy_(torch.as_tensor(
                     np.log(np.clip(outer_opacity, 1e-5, 1-1e-5) /
                            np.clip(1-outer_opacity, 1e-5, 1)), dtype=torch.float32, device="mps"))
-                outer_aux = render(model, camera, background=background, return_aux=True)
+                outer_aux = render(model, occlusion_camera, background=background, return_aux=True)
                 outer_depth = outer_aux.depth.detach().cpu().numpy()
                 outer_coverage = (1.0 - outer_aux.final_T).detach().cpu().numpy()
                 outer_depth_ms.append((time.perf_counter() - outer_start) * 1000.0)
                 outer_depth_at_point = np.zeros(len(means_i), dtype=np.float32)
                 outer_coverage_at_point = np.zeros(len(means_i), dtype=np.float32)
-                outer_depth_at_point[valid_ids] = outer_depth[projected_y[valid_ids], projected_x[valid_ids]]
-                outer_coverage_at_point[valid_ids] = outer_coverage[projected_y[valid_ids], projected_x[valid_ids]]
+                ox = np.rint(projected_x[valid_ids] * occ_scale).astype(np.int32)
+                oy = np.rint(projected_y[valid_ids] * occ_scale).astype(np.int32)
+                ox = np.clip(ox, 1, args.occlusion_resolution - 2)
+                oy = np.clip(oy, 1, args.occlusion_resolution - 2)
+                # At reduced resolution, use the nearest 3x3 covered pixels to
+                # avoid false leaks from subpixel sampling and coarse rasterization.
+                for dx in (-1, 0, 1):
+                    for dy in (-1, 0, 1):
+                        cov = outer_coverage[oy + dy, ox + dx]
+                        dep = outer_depth[oy + dy, ox + dx]
+                        take = (cov > outer_coverage_at_point[valid_ids]) & (cov > 0.1)
+                        outer_coverage_at_point[valid_ids[take]] = cov[take]
+                        outer_depth_at_point[valid_ids[take]] = dep[take]
                 surface_present = outer_coverage_at_point > 0.1
                 depth_visible = (~surface_present) | (camera_xyz[:, 2] <= outer_depth_at_point + 0.003)
                 visible = aperture_visible & depth_visible & inside
@@ -270,10 +299,13 @@ def main() -> None:
                 model.raw_opacities.copy_(torch.as_tensor(
                     np.log(np.clip(dynamic_opacity, 1e-5, 1-1e-5) /
                            np.clip(1-dynamic_opacity, 1e-5, 1)), dtype=torch.float32, device="mps"))
+            final_start = time.perf_counter()
             image = render(model, camera, background=background)
         torch.mps.synchronize()
+        final_render_ms.append((time.perf_counter() - final_start) * 1000.0)
         frame = (image.detach().clamp(0, 1).cpu().numpy() * 255).astype(np.uint8)
         writer.write(cv2.cvtColor(frame, cv2.COLOR_RGB2BGR))
+        frame_copy_write_ms.append((time.perf_counter() - final_start) * 1000.0 - final_render_ms[-1])
         frame_ms.append((time.perf_counter() - t0) * 1000)
         max_expression_frame = i
     writer.release()
@@ -297,6 +329,14 @@ def main() -> None:
         "frame_latency_p95_ms": float(np.percentile(frame_ms, 95)),
         "outer_depth_render_ms_p50": float(np.median(outer_depth_ms)) if outer_depth_ms else None,
         "outer_depth_render_ms_p95": float(np.percentile(outer_depth_ms, 95)) if outer_depth_ms else None,
+        "occlusion_resolution": args.occlusion_resolution,
+        "stage_latency_ms": {
+            "gnm_deformation_and_attachment_p50": float(np.median(deformation_ms)),
+            "aperture_cpu_and_projection_p50": float(np.median(aperture_cpu_ms)) if aperture_cpu_ms else None,
+            "outer_occlusion_pass_p50": float(np.median(outer_depth_ms)) if outer_depth_ms else None,
+            "final_512_render_p50": float(np.median(final_render_ms)),
+            "frame_copy_and_video_write_p50": float(np.median(frame_copy_write_ms)),
+        },
         "interior_gaussian_visibility": {
             "method": "GNM sparse 68-point mouth landmarks 48–67 convex hull with 3px dilation, depth-tested against per-frame MetalSplat outer-surface accumulated depth at each interior point pixel (3 mm tolerance)",
             "mean_fraction_inside_lip_aperture": float(np.mean(interior_visible_fraction)) if interior_visible_fraction else None,
