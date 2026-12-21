@@ -220,3 +220,13 @@ appearance quality; the detached-looking hair-edge opacity agrees with the
 visual defects. Evidence with renders and coverage maps is
 `../evidence/appearance/degree1_render_coverage_diagnostic.png`; the matched
 RGB/SH view comparison is `../evidence/appearance/rgb_vs_sh_degree1_512_three_views.png`.
+
+A same-configuration 500-step degree-1 SH follow-up took 78.56 s on MPS with
+816 MB peak process RSS. On held-out `view_04`, PSNR fell from 26.9618 to
+26.8173 dB and SSIM rose only from 0.88815 to 0.88862. Training-set mean PSNR
+rose from 31.40 to 31.53 dB. The inspected three-way comparison against the
+source and 250-step render shows stronger scalp speckling at 500 steps, while
+background pixels with opacity coverage above 0.1 increase from 8.14% to
+11.62%. This supports overfitting/appearance-placement error rather than a
+simple shortage of optimization steps. The comparison is
+`../evidence/appearance/sh_degree1_250_vs_500_holdout.png`.

@@ -80,7 +80,7 @@
         "geometry and opacity drift"
       ],
       "score": null,
-      "status": "512x545 multiview MPS appearance gate failed after matched RGB versus degree-1 SH fits; front, held-out three-quarter and profile were visually inspected. Opacity coverage is high but silhouette spill and visible hair/appearance artifacts remain. Score stays null.",
+      "status": "512x545 multiview MPS appearance gate failed. Matched RGB/SH comparison and a 500-step follow-up were visually inspected. Longer SH training reduced held-out PSNR and increased silhouette opacity spill; scalp/appearance artifacts remain. Score stays null.",
       "evidence": [
         "evidence/appearance/holdout_threequarter_128_report.json",
         "evidence/appearance/holdout_profile_128_report.json",
@@ -104,7 +104,10 @@
         "outputs/coverage/degree1_view_06.png/validation_report.json",
         "outputs/coverage/rgb_view_03.png/validation_report.json",
         "outputs/coverage/rgb_view_04.png/validation_report.json",
-        "outputs/coverage/rgb_view_06.png/validation_report.json"
+        "outputs/coverage/rgb_view_06.png/validation_report.json",
+        "evidence/appearance/sh_degree1_250_vs_500_holdout.png",
+        "outputs/appearance/sh_degree1_500/training_report.json",
+        "outputs/coverage/degree1_500_view_04/validation_report.json"
       ],
       "pilot_results": {
         "backend": "MetalSplat / PyTorch MPS",
@@ -374,7 +377,25 @@
           "sh_view_04": 0.0814464196,
           "sh_view_06": 0.2332538263
         },
-        "visual_review": "Front, withheld three-quarter and profile renders inspected. Both fits remain too soft with visible hair and silhouette artifacts. Coverage is high within foreground masks but opacity spill is visible outside them. No passing appearance score."
+        "visual_review": "Front, withheld three-quarter and profile renders inspected. Both fits remain too soft with visible hair and silhouette artifacts. Coverage is high within foreground masks but opacity spill is visible outside them. No passing appearance score.",
+        "sh_degree1_500": {
+          "iterations": 500,
+          "holdout_psnr_db": 26.817272186279297,
+          "holdout_ssim": 0.8886234760284424,
+          "training_mean_psnr_db": 31.525625944137573,
+          "training_seconds": 78.56486529200083,
+          "peak_process_rss_bytes": 816496640,
+          "foreground_fraction_coverage_gt_0_5": 0.9776848848,
+          "foreground_mean_coverage": 0.9601038694,
+          "background_fraction_coverage_gt_0_1": 0.1162121257,
+          "comparison_to_250_step_sh": {
+            "holdout_psnr_db": -0.1445026398,
+            "holdout_ssim": 0.0004774934,
+            "training_seconds_added": 39.605427,
+            "background_coverage_fraction_change": 0.0347657061
+          },
+          "visual_review": "Compared against the source and 250-step output. Face identity remains recognizable, but the 500-step result has stronger visible scalp speckling and more stray opacity. Held-out score is not improved in a meaningful visual way. Reject longer training as the current fix."
+        }
       }
     },
     "animation": {
