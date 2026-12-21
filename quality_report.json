@@ -848,14 +848,16 @@
         "steady-state playback fps"
       ],
       "score": null,
-      "status": "offline Wav2ARKit-to-GNM control runs on MPS and clears 30 FPS on short clips. Mouth appearance remains visually failed after inspecting the new depth-rendered clip; no streaming or 60-second audio path.",
+      "status": "offline learned audio-to-OpenXR-to-native-GNM speech was rendered and visually inspected with the 103,486-splat appearance candidate; 44.97 FPS for 4.42 seconds on MPS/Metal, but mouth appearance is visibly corrupted and teeth/tongue motion is not readable; no streaming or 60-second pass; score remains null",
       "evidence": [
         "outputs/metal_head/expression_pose_grid.png",
         "outputs/metal_head/render_report.json",
         "outputs/backend_512/gnm_mps/metalsplat_report.json",
         "outputs/backend_512/gnm_mps/metalsplat_mps_dynamic.png",
         "evidence/animation/mps_outer_depth_speech_diagnostic.mp4",
-        "evidence/animation/mps_outer_depth_speech_report.json"
+        "evidence/animation/mps_outer_depth_speech_report.json",
+        "evidence/animation/dense_skin_scale030_speech_diagnostic.mp4",
+        "evidence/animation/dense_skin_scale030_speech_report.json"
       ],
       "offline_audio_evidence": {
         "audio_duration_seconds": 4.422375,
@@ -941,6 +943,32 @@
           "evidence/animation/mps_outer_depth_speech_diagnostic.mp4",
           "evidence/animation/mps_outer_depth_speech_report.json"
         ]
+      },
+      "dense_skin_speech_diagnostic": {
+        "duration_seconds": 4.422375,
+        "frames": 133,
+        "gaussian_count": 103486,
+        "resolution": [
+          512,
+          512
+        ],
+        "gnm_device": "PyTorch MPS / Apple Metal",
+        "renderer": "MetalSplat / PyTorch MPS",
+        "controller": "learned Wav2ARKit curves mapped to OpenXR 68 and converted with official GNM converter",
+        "openxr_conversion_seconds": 0.127290333,
+        "render_fps": 44.9706264564,
+        "frame_latency_p50_ms": 21.777291,
+        "frame_latency_p95_ms": 22.273409,
+        "outer_depth_render_ms_p50": 4.986417,
+        "outer_depth_render_ms_p95": 5.147392,
+        "mean_interior_visibility_after_depth_test": 0.007722879,
+        "peak_process_rss_bytes": 1619558400,
+        "video_inspected": true,
+        "visual_review": "Mouth shows broken, speckled lips throughout the speech frames; native teeth/tongue are not cleanly readable. Head yaw is visible. The clip fails facial animation quality despite >30 FPS.",
+        "evidence": [
+          "evidence/animation/dense_skin_scale030_speech_diagnostic.mp4",
+          "evidence/animation/dense_skin_scale030_speech_report.json"
+        ]
       }
     },
     "final_video": {
@@ -954,7 +982,9 @@
       "status": "diagnostics_rendered_and_inspected_but_visual_gate_failed",
       "evidence": [
         "evidence/animation/mps_outer_depth_speech_diagnostic.mp4",
-        "evidence/audio/mouthseed_depthtest_diagnostic.mp4"
+        "evidence/audio/mouthseed_depthtest_diagnostic.mp4",
+        "evidence/animation/dense_skin_scale030_speech_diagnostic.mp4",
+        "evidence/animation/dense_skin_scale030_speech_report.json"
       ]
     }
   },

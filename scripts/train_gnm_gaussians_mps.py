@@ -142,7 +142,7 @@ def main() -> None:
     parser.add_argument("--holdout", type=str, default="view_06.png")
     parser.add_argument("--hair-binding", type=Path)
     parser.add_argument("--normalize-multiview-color", action="store_true")
-    parser.add_argument("--sh-degree", type=int, choices=(0, 1, 2), default=0,
+    parser.add_argument("--sh-degree", type=int, choices=(0, 1, 2, 3), default=0,
                         help="Use view-dependent spherical harmonics for appearance")
     parser.add_argument("--sh-regularization", type=float, default=0.1,
                         help="L2 penalty on non-DC SH coefficients")
