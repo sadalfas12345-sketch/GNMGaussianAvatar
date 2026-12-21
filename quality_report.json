@@ -119,7 +119,11 @@
         "evidence/appearance/hair_shell_8k_vs_16k_proxy.png",
         "evidence/appearance/scale_sweep_front_512.png",
         "evidence/appearance/sh_degree1_vs_2_proxy_three_views.png",
-        "evidence/appearance/skin_density_proxy_three_views.png"
+        "evidence/appearance/skin_density_proxy_three_views.png",
+        "evidence/appearance/dense_skin_512_three_views.png",
+        "evidence/appearance/dense_skin_512_scale_sweep.png",
+        "evidence/appearance/sh_degree1_vs_3_proxy_three_views.png",
+        "evidence/appearance/hair_sh_dc_only_comparison.png"
       ],
       "pilot_results": {
         "backend": "MetalSplat / PyTorch MPS",
@@ -717,6 +721,66 @@
           "degree2_holdout_psnr_db": 28.9486846924,
           "degree2_holdout_ssim": 0.9527818561,
           "visual_review": "Degree 2 loses 0.27806 dB PSNR and adds 0.000084 SSIM; inspected views show no meaningful change. Reject degree 2."
+        },
+        "full_resolution_skin_density_factor4": {
+          "host": "Apple M5 16 GB",
+          "backend": "MetalSplat / PyTorch MPS",
+          "resolution": [
+            512,
+            545
+          ],
+          "gaussian_count": 103486,
+          "skin_density_factor": 4,
+          "hair_shell_gaussian_count": 8046,
+          "iterations": 250,
+          "training_views": 8,
+          "held_out_view": "view_04.png",
+          "baseline_density1_scale040": {
+            "gaussian_count": 34747,
+            "holdout_psnr_db": 27.7539024353,
+            "holdout_ssim": 0.8927800655
+          },
+          "scale020": {
+            "training_seconds": 48.204305125,
+            "peak_process_rss_bytes": 902381568,
+            "holdout_psnr_db": 27.8833026886,
+            "holdout_ssim": 0.8913246989
+          },
+          "scale030": {
+            "training_seconds": 52.187861667,
+            "peak_process_rss_bytes": 903135232,
+            "holdout_psnr_db": 27.5404129028,
+            "holdout_ssim": 0.8925766349
+          },
+          "visual_review": "Inspected front, three-quarter and profile for both scales. 0.2x restores some skin detail but leaves visible scalp color speckles and tiny under-chin splats; 0.3x is smoother and remains visibly below reference. Bun/hairline is still wrong. Neither passes appearance; score null.",
+          "comparison_020": "evidence/appearance/dense_skin_512_three_views.png",
+          "comparison_020_vs_030": "evidence/appearance/dense_skin_512_scale_sweep.png"
+        },
+        "view_dependent_degree3_proxy": {
+          "resolution": [
+            128,
+            136
+          ],
+          "iterations": 80,
+          "gaussian_count": 34747,
+          "training_seconds": 4.159866416,
+          "peak_process_rss_bytes": 781041664,
+          "degree1_holdout_psnr_db": 29.2267456055,
+          "degree1_holdout_ssim": 0.9526978135,
+          "degree3_holdout_psnr_db": 28.8246040344,
+          "degree3_holdout_ssim": 0.9523139596,
+          "visual_review": "Degree 3 lowers PSNR by 0.40214 dB and SSIM by 0.000384; inspected views show no meaningful benefit. Reject degree 3.",
+          "comparison": "evidence/appearance/sh_degree1_vs_3_proxy_three_views.png"
+        },
+        "hair_sh_render_only_diagnostic": {
+          "checkpoint": "checkpoints/gnm_gaussian_skin_density4_512_scale030.pt",
+          "rendered_views": [
+            "view_03.png",
+            "view_06.png"
+          ],
+          "intervention": "Set the last 8,046 hair Gaussians SH non-DC coefficients to zero, then separately halved them.",
+          "visual_review": "Zeroing removed some colored variation but produced severe white holes; halving produced white edge gaps. Retain full fitted hair SH; this is a diagnostic only, no passing score.",
+          "comparison": "evidence/appearance/hair_sh_dc_only_comparison.png"
         }
       }
     },
