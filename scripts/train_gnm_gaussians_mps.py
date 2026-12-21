@@ -51,6 +51,8 @@ def main() -> None:
     parser.add_argument("--width", type=int, default=256)
     parser.add_argument("--scale-factor", type=float, default=1.0)
     parser.add_argument("--scalp-scale-factor", type=float)
+    parser.add_argument("--hair-scale-factor", type=float, default=0.4,
+                        help="Independent multiplier for appended hair-shell Gaussian scales")
     parser.add_argument("--max-offset", type=float, default=0.03)
     parser.add_argument("--offset-mode", choices=["all", "dark_surface"], default="dark_surface")
     parser.add_argument("--offset-regularization", type=float, default=20.0)
@@ -107,6 +109,8 @@ def main() -> None:
         raise ValueError("scale-factor must be positive")
     if args.scalp_scale_factor is not None and args.scalp_scale_factor <= 0:
         raise ValueError("scalp-scale-factor must be positive")
+    if args.hair_scale_factor <= 0:
+        raise ValueError("hair-scale-factor must be positive")
     base_scales = scales.detach().clone()
     quats = matrix_to_quaternion(rotations)
 
@@ -216,8 +220,12 @@ def main() -> None:
     else:
         movable_np = np.ones(len(means), dtype=bool)
     scale_np = base_scales.cpu().numpy() * float(args.scale_factor)
+    if hair_count:
+        scale_np[base_count:] = base_scales.cpu().numpy()[base_count:] * float(args.hair_scale_factor)
     if args.scalp_scale_factor is not None:
-        scale_np[dark_skin_np] = base_scales.cpu().numpy()[dark_skin_np] * float(args.scalp_scale_factor)
+        scalp_scale_mask = dark_skin_np.copy()
+        scalp_scale_mask[base_count:] = False
+        scale_np[scalp_scale_mask] = base_scales.cpu().numpy()[scalp_scale_mask] * float(args.scalp_scale_factor)
     scales = torch.as_tensor(scale_np, dtype=torch.float32, device="mps")
     initial_opacity = np.where(color_count > 0, 0.92, 0.08).astype(np.float32)
     opacities = torch.as_tensor(initial_opacity, dtype=torch.float32, device="mps")
@@ -304,6 +312,7 @@ def main() -> None:
         "optimized_parameters": ["per-Gaussian RGB", "opacity", "bounded local-frame center offsets", "bounded Gaussian scales"],
         "initial_gaussian_scale_factor": args.scale_factor,
         "initial_scalp_scale_factor": args.scalp_scale_factor,
+        "initial_hair_scale_factor": args.hair_scale_factor,
         "maximum_center_offset_m": float(args.max_offset),
         "offset_mode": args.offset_mode,
         "movable_center_count": int(movable_np.sum()),

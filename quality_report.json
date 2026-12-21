@@ -203,6 +203,21 @@
           "states": ["neutral", "smile", "jaw_open", "blink", "asymmetric"],
           "visual_review": "The directional hair streaks are more visible, but the 512px proxy render has substantial speckling around the ear and face and visible shell gaps. The numerical holdout score is not a realism pass."
         },
+        "proxy_hair_scale_factor_1_0": {
+          "backend": "MetalSplat / PyTorch MPS",
+          "training_resolution": [128, 136],
+          "gaussian_count": 34748,
+          "hair_shell_gaussian_count": 8047,
+          "iterations": 80,
+          "hair_scale_factor": 1.0,
+          "holdout_view": "view_04.png",
+          "holdout_psnr_db": 28.739614486694336,
+          "holdout_ssim": 0.9417868256568909,
+          "training_seconds": 3.7677691660001074,
+          "peak_process_rss_bytes": 765493248,
+          "five_state_render_seconds": 0.2532227089996013,
+          "visual_review": "Hair coverage is somewhat fuller, but the ear and face show stronger dots and the under-jaw gap remains. Reject; increasing shell scale alone does not fix the attachment/coverage issue."
+        },
         "512px_followup": {
           "backend": "MetalSplat / PyTorch MPS",
           "training_resolution": [512, 545],
@@ -221,6 +236,8 @@
         "evidence": [
           "evidence/appearance/oriented_hair_shell_r256_report.json",
           "evidence/appearance/oriented_hair_proxy128_alloffset_report.json",
+          "evidence/appearance/oriented_hair_proxy128_scale1_report.json",
+          "evidence/appearance/oriented_hair_proxy128_scale1_deformation_report.json",
           "evidence/appearance/oriented_hair512_dark_surface_report.json",
           "evidence/appearance/oriented_hair512_deformation_render_report.json",
           "evidence/appearance/oriented_hair_surface_comparison.png"

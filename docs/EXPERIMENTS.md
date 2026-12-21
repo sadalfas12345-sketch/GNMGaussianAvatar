@@ -111,6 +111,11 @@ used `dark_surface` offset optimization and is not numerically comparable to
 the prior 250-step all-offset fit. It is rejected visually. The comparison
 image and raw reports are in `../evidence/appearance/oriented_hair_*`.
 
+A separate 80-step proxy used `--hair-scale-factor 1.0`, leaving base skin
+scale at 0.4. It reached 28.74 dB / 0.9418 SSIM on the same held-out view in
+3.77 s with 765 MB peak RSS. The fuller scalp still has ear/face dots and the
+under-jaw gap, so no 512px follow-up was run.
+
 The next appearance iteration needs a better coverage/visibility model for
 the shell and scalp boundary before more full-resolution fits. Increasing
 Gaussian count alone is not justified by these results.
