@@ -24,6 +24,27 @@ from gnm.shape import gnm_numpy
 from gnm_gaussian_avatar import GaussianAttachment
 
 
+def matrix_to_quaternion(m: torch.Tensor) -> torch.Tensor:
+    """Convert rotation matrices to normalized wxyz quaternions."""
+    m00, m01, m02 = m[:, 0, 0], m[:, 0, 1], m[:, 0, 2]
+    m10, m11, m12 = m[:, 1, 0], m[:, 1, 1], m[:, 1, 2]
+    m20, m21, m22 = m[:, 2, 0], m[:, 2, 1], m[:, 2, 2]
+    qabs = torch.sqrt(torch.clamp(torch.stack((
+        1 + m00 + m11 + m22, 1 + m00 - m11 - m22,
+        1 - m00 + m11 - m22, 1 - m00 - m11 + m22,
+    ), dim=-1), min=0.0))
+    candidates = torch.stack((
+        torch.stack((qabs[:, 0] ** 2, m21 - m12, m02 - m20, m10 - m01), dim=-1),
+        torch.stack((m21 - m12, qabs[:, 1] ** 2, m10 + m01, m02 + m20), dim=-1),
+        torch.stack((m02 - m20, m10 + m01, qabs[:, 2] ** 2, m21 + m12), dim=-1),
+        torch.stack((m10 - m01, m20 + m02, m21 + m12, qabs[:, 3] ** 2), dim=-1),
+    ), dim=1)
+    candidates = candidates / (2.0 * qabs.clamp_min(1e-8)[:, :, None])
+    idx = torch.argmax(qabs, dim=-1)
+    quat = candidates[torch.arange(len(m), device=m.device), idx]
+    return torch.nn.functional.normalize(quat, dim=-1)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--iterations", type=int, default=300)
@@ -57,6 +78,12 @@ def main() -> None:
     binding_bary = np.asarray(base_binding["barycentric"], np.float32)
     binding_scales = np.asarray(base_binding["scales"], np.float32)
     initial_local_offsets = np.zeros((len(binding_ids), 3), np.float32)
+    base_count = len(binding_ids)
+    # Identity is the local-frame neutral for mesh-bound skin splats: evaluate()
+    # rotates it with the current GNM triangle frame. Hair splats below carry an
+    # explicit bind-frame-relative orientation to produce an anisotropic shell.
+    initial_local_rotations = np.broadcast_to(np.eye(3, dtype=np.float32),
+                                               (base_count, 3, 3)).copy()
     hair_count = 0
     if args.hair_binding is not None:
         hair = np.load(args.hair_binding)
@@ -65,19 +92,23 @@ def main() -> None:
         binding_bary = np.concatenate((binding_bary, np.asarray(hair["barycentric"], np.float32)))
         binding_scales = np.concatenate((binding_scales, np.asarray(hair["scales"], np.float32)))
         initial_local_offsets = np.concatenate((initial_local_offsets, np.asarray(hair["local_offsets"], np.float32)))
+        if "local_rotations" not in hair:
+            raise ValueError("Hair binding has no surface-local orientation; rebuild the shell attachment")
+        initial_local_rotations = np.concatenate((initial_local_rotations,
+                                                  np.asarray(hair["local_rotations"], np.float32)))
     attachment = GaussianAttachment.bind(neutral, gnm.triangles, binding_ids,
                                          binding_bary, local_offsets=initial_local_offsets,
+                                         local_rotations=initial_local_rotations,
                                          scales=binding_scales)
     faces = torch.as_tensor(gnm.triangles, dtype=torch.long, device="mps")
     neutral_t = torch.as_tensor(neutral, dtype=torch.float32, device="mps")
-    means, _, scales = attachment.evaluate(neutral_t, faces)
+    means, rotations, scales = attachment.evaluate(neutral_t, faces)
     if args.scale_factor <= 0:
         raise ValueError("scale-factor must be positive")
     if args.scalp_scale_factor is not None and args.scalp_scale_factor <= 0:
         raise ValueError("scalp-scale-factor must be positive")
     base_scales = scales.detach().clone()
-    quats = torch.zeros((len(means), 4), dtype=torch.float32, device="mps")
-    quats[:, 0] = 1.0
+    quats = matrix_to_quaternion(rotations)
 
     report = json.loads(Path("outputs/references/camera_fit/camera_calibration_report.json").read_text())
     camera_records = {record["view"]: record for record in report["views"]}
@@ -259,6 +290,7 @@ def main() -> None:
     torch.save({
         "identity": identity, "triangle_ids": binding_ids,
         "barycentric": binding_bary, "local_offsets": local_offsets,
+        "local_rotations": initial_local_rotations,
         "model_state": model.state_dict(),
         "training_views": train_names, "holdout": args.holdout,
         "resolution": [width, round(431 * width / 405)],

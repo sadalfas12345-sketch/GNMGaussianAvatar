@@ -183,6 +183,48 @@
         },
         "visual_review": "Profile hair volume improves modestly; scalp points remain visibly dotted. The shell fit has lower held-out PSNR/SSIM than the matched 26,701-Gaussian scale-0.40 run. No passing score assigned.",
         "comparison": "evidence/appearance/shell_compare_profile_512.png"
+      },
+      "oriented_hair_surface_test": {
+        "status": "failed_visual_gate",
+        "method": "Anisotropic hair-shell Gaussians bound to GNM triangles; local frame follows the visual-hull surface with tangent projected from the posterior flow axis. Base skin Gaussians retain the GNM triangle frame.",
+        "proxy": {
+          "backend": "MetalSplat / PyTorch MPS",
+          "training_resolution": [128, 136],
+          "gaussian_count": 34748,
+          "hair_shell_gaussian_count": 8047,
+          "iterations": 80,
+          "offset_mode": "all",
+          "holdout_view": "view_04.png",
+          "holdout_psnr_db": 29.21546745300293,
+          "holdout_ssim": 0.9442445635795593,
+          "training_seconds": 3.709984084000098,
+          "peak_process_rss_bytes": 766050304,
+          "five_state_render_seconds": 0.25241245800043544,
+          "states": ["neutral", "smile", "jaw_open", "blink", "asymmetric"],
+          "visual_review": "The directional hair streaks are more visible, but the 512px proxy render has substantial speckling around the ear and face and visible shell gaps. The numerical holdout score is not a realism pass."
+        },
+        "512px_followup": {
+          "backend": "MetalSplat / PyTorch MPS",
+          "training_resolution": [512, 545],
+          "gaussian_count": 34748,
+          "hair_shell_gaussian_count": 8047,
+          "iterations": 250,
+          "offset_mode": "dark_surface",
+          "holdout_view": "view_04.png",
+          "holdout_psnr_db": 26.194129943847656,
+          "holdout_ssim": 0.8744654059410095,
+          "training_seconds": 36.78100833299959,
+          "peak_process_rss_bytes": 780468224,
+          "five_state_render_seconds": 0.25824937500055967,
+          "visual_review": "Hair direction is visible, but the scalp remains uneven and a pale gap appears beneath the jaw. Rejected. This run uses dark_surface offsets and must not be compared numerically with prior all-offset runs."
+        },
+        "evidence": [
+          "evidence/appearance/oriented_hair_shell_r256_report.json",
+          "evidence/appearance/oriented_hair_proxy128_alloffset_report.json",
+          "evidence/appearance/oriented_hair512_dark_surface_report.json",
+          "evidence/appearance/oriented_hair512_deformation_render_report.json",
+          "evidence/appearance/oriented_hair_surface_comparison.png"
+        ]
       }
     },
     "animation": {

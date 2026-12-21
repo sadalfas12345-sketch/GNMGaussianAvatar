@@ -64,14 +64,16 @@ def main() -> None:
     local_offsets = np.asarray(checkpoint["local_offsets"], np.float32)
     raw_scales = checkpoint["model_state"]["raw_scales"].detach().cpu().numpy()
     local_scales = np.exp(raw_scales).astype(np.float32)
-    bind_tri = neutral_np[gnm.triangles[triangle_ids]]
-    tangent = bind_tri[:, 1] - bind_tri[:, 0]
-    tangent /= np.maximum(np.linalg.norm(tangent, axis=-1, keepdims=True), 1e-8)
-    normal = np.cross(bind_tri[:, 1] - bind_tri[:, 0], bind_tri[:, 2] - bind_tri[:, 0])
-    normal /= np.maximum(np.linalg.norm(normal, axis=-1, keepdims=True), 1e-8)
-    bitangent = np.cross(normal, tangent)
-    frame = np.stack((tangent, bitangent, normal), axis=-1)
-    local_rotations = np.transpose(frame, (0, 2, 1))
+    local_rotations = np.asarray(checkpoint.get("local_rotations"), np.float32)
+    if local_rotations.shape != (len(triangle_ids), 3, 3):
+        bind_tri = neutral_np[gnm.triangles[triangle_ids]]
+        tangent = bind_tri[:, 1] - bind_tri[:, 0]
+        tangent /= np.maximum(np.linalg.norm(tangent, axis=-1, keepdims=True), 1e-8)
+        normal = np.cross(bind_tri[:, 1] - bind_tri[:, 0], bind_tri[:, 2] - bind_tri[:, 0])
+        normal /= np.maximum(np.linalg.norm(normal, axis=-1, keepdims=True), 1e-8)
+        bitangent = np.cross(normal, tangent)
+        frame = np.stack((tangent, bitangent, normal), axis=-1)
+        local_rotations = np.transpose(frame, (0, 2, 1))
 
     faces = torch.as_tensor(gnm.triangles, dtype=torch.long, device="mps")
     identity_t = torch.as_tensor(identity[None], dtype=torch.float32, device="mps")

@@ -106,13 +106,15 @@ def main() -> None:
         barycentric = np.asarray(checkpoint["barycentric"], np.float32)
         local_offsets = np.asarray(checkpoint["local_offsets"], np.float32)
         learned_scales = np.exp(checkpoint["model_state"]["raw_scales"].detach().cpu().numpy()).astype(np.float32)
-        bind_tri = neutral[gnm.triangles[triangle_ids]]
-        tangent = bind_tri[:, 1] - bind_tri[:, 0]
-        tangent /= np.maximum(np.linalg.norm(tangent, axis=-1, keepdims=True), 1e-8)
-        normal = np.cross(bind_tri[:, 1] - bind_tri[:, 0], bind_tri[:, 2] - bind_tri[:, 0])
-        normal /= np.maximum(np.linalg.norm(normal, axis=-1, keepdims=True), 1e-8)
-        bitangent = np.cross(normal, tangent)
-        local_rotations = np.transpose(np.stack((tangent, bitangent, normal), axis=-1), (0, 2, 1))
+        local_rotations = np.asarray(checkpoint.get("local_rotations"), np.float32)
+        if local_rotations.shape != (len(triangle_ids), 3, 3):
+            bind_tri = neutral[gnm.triangles[triangle_ids]]
+            tangent = bind_tri[:, 1] - bind_tri[:, 0]
+            tangent /= np.maximum(np.linalg.norm(tangent, axis=-1, keepdims=True), 1e-8)
+            normal = np.cross(bind_tri[:, 1] - bind_tri[:, 0], bind_tri[:, 2] - bind_tri[:, 0])
+            normal /= np.maximum(np.linalg.norm(normal, axis=-1, keepdims=True), 1e-8)
+            bitangent = np.cross(normal, tangent)
+            local_rotations = np.transpose(np.stack((tangent, bitangent, normal), axis=-1), (0, 2, 1))
         attachment = GaussianAttachment.bind(
             neutral, gnm.triangles, triangle_ids, barycentric,
             local_offsets=local_offsets, local_rotations=local_rotations, scales=learned_scales,

@@ -125,7 +125,19 @@ def main() -> None:
 
     volume = occupied.reshape((args.resolution,) * 3)
     surface = volume & ~binary_erosion(volume, structure=np.ones((3, 3, 3), bool), border_value=0)
+    surface_indices = np.argwhere(surface)
     surface_points = grid[surface.reshape(-1)]
+    surface_normals = np.empty_like(surface_points)
+    for axis in range(3):
+        before = surface_indices.copy(); after = surface_indices.copy()
+        before[:, axis] = np.maximum(before[:, axis] - 1, 0)
+        after[:, axis] = np.minimum(after[:, axis] + 1, args.resolution - 1)
+        # Occupancy falls from inside to outside; this difference points out.
+        surface_normals[:, axis] = (
+            volume[tuple(before.T)].astype(np.float32) -
+            volume[tuple(after.T)].astype(np.float32)
+        )
+    surface_normals /= np.maximum(np.linalg.norm(surface_normals, axis=1, keepdims=True), 1e-8)
     skin_ids = model.triangle_indices_for_group("skin")
     skin_tri = model.triangles[skin_ids]
     skin_centers_y = neutral[skin_tri].mean(axis=1)[:, 1]
@@ -137,10 +149,13 @@ def main() -> None:
     # posterior bun region. Face and neck volume stays native GNM.
     hair_region = ((surface_points[:, 1] > 0.365) |
                    ((surface_points[:, 1] > 0.270) & (surface_points[:, 2] < -0.005)))
-    candidates = surface_points[hair_region & (distance > 0.003)]
+    candidate_mask = hair_region & (distance > 0.003)
+    candidates = surface_points[candidate_mask]
+    candidate_normals = surface_normals[candidate_mask]
     if len(candidates) > args.max_points:
         selection = np.linspace(0, len(candidates) - 1, args.max_points).round().astype(int)
         candidates = candidates[selection]
+        candidate_normals = candidate_normals[selection]
     # The conservative visual hull also contains facial skin wherever the
     # GNM surface and reference silhouette differ. Keep only shell samples
     # whose calibrated multiview observations consistently look like the
@@ -172,13 +187,36 @@ def main() -> None:
         raise ValueError("min-dark-ratio must be between zero and one")
     hair_color_mask = (color_observations >= 1) & (dark_ratio >= args.min_dark_ratio)
     candidates = candidates[hair_color_mask]
+    candidate_normals = candidate_normals[hair_color_mask]
     nearest_local, bary, local_offsets = point_triangle_attachment(candidates, neutral, model.triangles[skin_ids])
     triangle_ids = skin_ids[nearest_local]
-    scales = np.full((len(candidates), 3), 0.003, np.float32)
+    bind_triangles = neutral[model.triangles[triangle_ids]]
+    edge = bind_triangles[:, 1] - bind_triangles[:, 0]
+    bind_tangent = edge / np.maximum(np.linalg.norm(edge, axis=1, keepdims=True), 1e-8)
+    bind_normal = np.cross(edge, bind_triangles[:, 2] - bind_triangles[:, 0])
+    bind_normal /= np.maximum(np.linalg.norm(bind_normal, axis=1, keepdims=True), 1e-8)
+    bind_bitangent = np.cross(bind_normal, bind_tangent)
+    bind_frame = np.stack((bind_tangent, bind_bitangent, bind_normal), axis=-1)
+    hair_normals = candidate_normals.copy()
+    hair_normals /= np.maximum(np.linalg.norm(hair_normals, axis=1, keepdims=True), 1e-8)
+    flow = np.broadcast_to(np.asarray([0.0, 0.0, -1.0], np.float32), hair_normals.shape).copy()
+    hair_tangent = flow - np.sum(flow * hair_normals, axis=1, keepdims=True) * hair_normals
+    weak = np.linalg.norm(hair_tangent, axis=1) < 0.2
+    alternate = np.broadcast_to(np.asarray([1.0, 0.0, 0.0], np.float32), hair_normals.shape)
+    hair_tangent[weak] = alternate[weak] - np.sum(alternate[weak] * hair_normals[weak], axis=1, keepdims=True) * hair_normals[weak]
+    hair_tangent /= np.maximum(np.linalg.norm(hair_tangent, axis=1, keepdims=True), 1e-8)
+    hair_bitangent = np.cross(hair_normals, hair_tangent)
+    hair_bitangent /= np.maximum(np.linalg.norm(hair_bitangent, axis=1, keepdims=True), 1e-8)
+    hair_frame = np.stack((hair_tangent, hair_bitangent, hair_normals), axis=-1)
+    local_rotations = np.matmul(np.transpose(bind_frame, (0, 2, 1)), hair_frame).astype(np.float32)
+    # Surface-aligned ellipsoids overlap along a strand direction while staying
+    # thin across the visual-hull surface. This reduces round-dot scalp coverage.
+    scales = np.broadcast_to(np.asarray([0.004, 0.0025, 0.0008], np.float32),
+                             (len(candidates), 3)).copy()
     args.output.mkdir(parents=True, exist_ok=True)
     binding_path = args.output / "hair_attachment.npz"
     np.savez_compressed(binding_path, triangle_ids=triangle_ids, barycentric=bary,
-                        local_offsets=local_offsets, scales=scales)
+                        local_offsets=local_offsets, local_rotations=local_rotations, scales=scales)
     overlay_dir = args.output / "overlays"
     overlay_dir.mkdir(exist_ok=True)
     for path in paths:
@@ -205,6 +243,8 @@ def main() -> None:
         "multiview_dark_ratio_threshold": args.min_dark_ratio,
         "mean_shell_offset_m": float(np.linalg.norm(local_offsets, axis=1).mean()) if len(local_offsets) else None,
         "p95_shell_offset_m": float(np.quantile(np.linalg.norm(local_offsets, axis=1), 0.95)) if len(local_offsets) else None,
+        "hair_local_scales_m": [0.004, 0.0025, 0.0008],
+        "hair_orientation": "visual-hull surface frame, with tangent projected from the posterior flow axis",
         "runtime_seconds": time.perf_counter() - start,
         "attachment_file": str(binding_path),
         "projection_overlays": str(overlay_dir),

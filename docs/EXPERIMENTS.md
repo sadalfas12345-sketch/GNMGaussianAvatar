@@ -89,6 +89,32 @@ The score fields remain `null` until the criteria have an independent,
 calibrated visual benchmark; these PSNR and SSIM values are evidence, not a
 photorealism score.
 
+## 2026-12-22: surface-oriented hair proxy
+
+The 256³ visual-hull shell contains 8,047 dark-hair samples. Each Gaussian is
+bound to a GNM triangle and uses a local anisotropic scale of 4.0 × 2.5 × 0.8
+mm, with its tangent projected from a posterior flow direction. Skin splats
+keep the GNM triangle frame. This was intended to replace round scalp dots
+with directional hair coverage while retaining attachment under expressions.
+
+The 80-step MPS proxy at 128×136 reached 29.22 dB / 0.9442 SSIM on held-out
+`view_04.png` in 3.71 s, with 766 MB process peak RSS. The five-state native
+GNM render took 0.252 s for neutral, smile, jaw open, blink, and asymmetric
+states. A visually inspected 512px render showed speckling around the ear and
+face plus shell gaps, so the proxy failed the visual gate.
+
+A separate 250-step 512×545 dark-surface fit took 36.78 s and reached 26.19
+dB / 0.8745 SSIM on `view_04.png`, with 780 MB process peak RSS. Its five-state
+render took 0.258 s. The profile shows directional hair strokes, but scalp
+coverage remains uneven and a pale gap is visible beneath the jaw. This run
+used `dark_surface` offset optimization and is not numerically comparable to
+the prior 250-step all-offset fit. It is rejected visually. The comparison
+image and raw reports are in `../evidence/appearance/oriented_hair_*`.
+
+The next appearance iteration needs a better coverage/visibility model for
+the shell and scalp boundary before more full-resolution fits. Increasing
+Gaussian count alone is not justified by these results.
+
 ## 2026-12-22: scale sweep, hair shell, and open-mouth alignment
 
 The 512px scale sweep used the same eight training views, `view_04.png` as
