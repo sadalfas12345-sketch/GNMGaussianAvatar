@@ -1,0 +1,29 @@
+{
+  "input": "assets/references/expressions/view_03_blink.png",
+  "template": "assets/references/expanded/view_03.png",
+  "output": "assets/references/expressions/view_03_blink_aligned.png",
+  "landmark_model": "official GNM GLR V4 / VIT_LARGE / 729 landmarks",
+  "stable_landmark_count": 609,
+  "ransac_inlier_count": 519,
+  "stable_alignment_median_px": 1.1959303617477417,
+  "stable_alignment_p95_px": 15.871052742004395,
+  "affine_source_to_template": [
+    [
+      0.2934588170886187,
+      0.003474778728556397,
+      47.68442224457172
+    ],
+    [
+      -0.003474778728556397,
+      0.2934588170886187,
+      0.45891699416641146
+    ]
+  ],
+  "excluded_gnm_regions": [
+    "left_orbital_region",
+    "right_orbital_region"
+  ],
+  "limitations": [
+    "2D similarity normalization does not guarantee identity or expression correspondence"
+  ]
+}

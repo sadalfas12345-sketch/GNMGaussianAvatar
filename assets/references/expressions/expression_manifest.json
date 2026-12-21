@@ -1,0 +1,36 @@
+[
+  {
+    "name": "open_vowel",
+    "reference": "assets/references/expressions/view_03_open_vowel.png",
+    "fit_report": "evidence/expressions/open_vowel_fit.json",
+    "activation_channels": [
+      "jaw_drop",
+      "upper_lip_raiser_l",
+      "upper_lip_raiser_r"
+    ]
+  },
+  {
+    "name": "smile",
+    "reference": "assets/references/expressions/view_03_smile_aligned.png",
+    "fit_report": "evidence/expressions/smile_fit.json",
+    "activation_channels": [
+      "lip_corner_puller_l",
+      "lip_corner_puller_r"
+    ]
+  },
+  {
+    "name": "blink",
+    "reference": "assets/references/expressions/view_03_blink_aligned.png",
+    "fit_report": "evidence/expressions/blink_fit.json",
+    "appearance_regions": [
+      "left_orbital_region",
+      "right_orbital_region",
+      "left_eye",
+      "right_eye"
+    ],
+    "activation_channels": [
+      "eyes_closed_l",
+      "eyes_closed_r"
+    ]
+  }
+]

@@ -15,6 +15,7 @@ from metalsplat import Camera, GaussianModel, render
 from gnm.shape import gnm_numpy, gnm_pytorch
 from gnm.shape.conversion.openxr import openxr_conversion
 from gnm_gaussian_avatar import GaussianAttachment
+from gnm_gaussian_avatar.appearance import apply_expression_appearance_branches
 
 
 def matrix_to_quaternion(m: torch.Tensor) -> torch.Tensor:
@@ -45,6 +46,12 @@ def main() -> None:
     parser.add_argument("--view", default="view_04.png")
     parser.add_argument("--scale-multiplier", type=float, default=1.0,
                         help="Render-only multiplier for all checkpoint Gaussian scales")
+    parser.add_argument("--max-deformation-scale", type=float, default=4.0,
+                        help="Cap expression-time triangle deformation scale relative to neutral")
+    parser.add_argument("--diagnose-gate-orbital-skin", action="store_true",
+                        help="Diagnostic only: hide GNM orbital-region splats during closure to localize blink artifacts")
+    parser.add_argument("--expression-report", type=Path,
+                        help="Add a fitted OpenXR expression from a saved expression-fit report")
     parser.add_argument("--output", type=Path, default=Path("outputs/checkpoint_validation"))
     args = parser.parse_args()
     if args.scale_multiplier <= 0:
@@ -68,6 +75,7 @@ def main() -> None:
     local_offsets = np.asarray(checkpoint["local_offsets"], np.float32)
     raw_scales = checkpoint["model_state"]["raw_scales"].detach().cpu().numpy()
     local_scales = np.exp(raw_scales).astype(np.float32)
+    local_scales_t = torch.as_tensor(local_scales, dtype=torch.float32, device="mps")
     local_rotations = np.asarray(checkpoint.get("local_rotations"), np.float32)
     if local_rotations.shape != (len(triangle_ids), 3, 3):
         bind_tri = neutral_np[gnm.triangles[triangle_ids]]
@@ -122,6 +130,9 @@ def main() -> None:
                           quats=matrix_to_quaternion(neutral_rots), sh_degree=sh_degree,
                           active_sh_degree=int(checkpoint.get("active_sh_degree", sh_degree))).to("mps")
     model.load_state_dict(checkpoint["model_state"])
+    appearance_branches = checkpoint.get("expression_appearance_branches", {})
+    branch_base_color = getattr(model, model.color_param_name).detach().clone()
+    branch_base_opacity = model.raw_opacities.detach().clone()
     # Restore the attached neutral state after loading the trained appearance
     # parameters; checkpoint means contain the optimized neutral offsets in
     # world coordinates, while this renderer re-evaluates them through GNM.
@@ -137,7 +148,20 @@ def main() -> None:
         "blink": {"eyes_closed_l": .8, "eyes_closed_r": .8},
         "asymmetric": {"lip_corner_puller_l": .8, "lip_corner_puller_r": .2},
     }
+    if args.expression_report is not None:
+        fitted = json.loads(args.expression_report.read_text()).get("fitted_expression", {})
+        if not fitted:
+            raise ValueError(f"No fitted_expression in {args.expression_report}")
+        presets["fitted_expression"] = {str(k): float(v) for k, v in fitted.items()}
     names = tuple(xr.expression_names)
+    left_eye_triangles = gnm.triangle_indices_for_group("left_eye")
+    right_eye_triangles = gnm.triangle_indices_for_group("right_eye")
+    left_orbit_triangles = gnm.triangle_indices_for_group("left_orbital_region")
+    right_orbit_triangles = gnm.triangle_indices_for_group("right_orbital_region")
+    left_eye_gaussians = torch.as_tensor(np.isin(triangle_ids, left_eye_triangles), dtype=torch.bool, device="mps")
+    right_eye_gaussians = torch.as_tensor(np.isin(triangle_ids, right_eye_triangles), dtype=torch.bool, device="mps")
+    left_orbit_gaussians = torch.as_tensor(np.isin(triangle_ids, left_orbit_triangles), dtype=torch.bool, device="mps")
+    right_orbit_gaussians = torch.as_tensor(np.isin(triangle_ids, right_orbit_triangles), dtype=torch.bool, device="mps")
     args.output.mkdir(parents=True, exist_ok=True)
     metrics = {}
     start = time.perf_counter()
@@ -147,16 +171,54 @@ def main() -> None:
             openxr[0, names.index(channel)] = value
         pca = np.asarray(converter.openxr_to_pca(openxr), np.float32)
         expr = torch.as_tensor(pca, dtype=torch.float32, device="mps")
+        eye_hidden = {}
+        attachment_scale_report = {}
+        branch_weights = {}
         with torch.no_grad():
             mesh = gnm_torch(identity_t, expr, zero_pose, zero_translation)[0]
             means_i, rot_i, scales_i = attachment.evaluate(mesh, faces)
+            scale_ratio = (scales_i / local_scales_t.clamp_min(1e-8)).detach().cpu().numpy()
+            for region_name, region_mask in (("all", np.ones(len(triangle_ids), dtype=bool)),
+                    ("left_eye", left_eye_gaussians.detach().cpu().numpy()),
+                    ("right_eye", right_eye_gaussians.detach().cpu().numpy())):
+                if np.any(region_mask):
+                    values_ratio = scale_ratio[region_mask]
+                    attachment_scale_report[region_name] = {
+                        "median_axis_scale_ratio": float(np.median(values_ratio)),
+                        "p95_axis_scale_ratio": float(np.percentile(values_ratio, 95)),
+                        "max_axis_scale_ratio": float(np.max(values_ratio))}
+            clipped_gaussians = int(np.any(scale_ratio > args.max_deformation_scale, axis=-1).sum())
+            scales_i = torch.minimum(scales_i, local_scales_t * float(args.max_deformation_scale))
             scales_i = scales_i * args.scale_multiplier
             model.means.copy_(means_i)
             model.raw_scales.copy_(scales_i.clamp_min(1e-8).log())
             model.raw_quats.copy_(matrix_to_quaternion(rot_i))
+            if appearance_branches:
+                branch_weights = apply_expression_appearance_branches(
+                    model, appearance_branches, values, branch_base_color, branch_base_opacity)
+            base_opacity = model.raw_opacities.detach().clone()
+            for side, gaussian_mask, orbit_mask in (("left", left_eye_gaussians, left_orbit_gaussians),
+                    ("right", right_eye_gaussians, right_orbit_gaussians)):
+                blink_value = float(values.get(f"eyes_closed_{side[0]}", 0.0))
+                if blink_value > 0:
+                    # GNM's eye-interior attachment remains a separate surface;
+                    # once the lids are mostly closed it must be occluded.
+                    opacity_multiplier = max(1.0 - blink_value / 0.7, 0.0)
+                    alpha = torch.sigmoid(base_opacity[gaussian_mask]) * max(opacity_multiplier, 1e-5)
+                    model.raw_opacities[gaussian_mask] = torch.logit(alpha.clamp(1e-5, 1.0 - 1e-5))
+                    if args.diagnose_gate_orbital_skin:
+                        alpha_orbit = torch.sigmoid(base_opacity[orbit_mask]) * 1e-5
+                        model.raw_opacities[orbit_mask] = torch.logit(alpha_orbit.clamp(1e-5, 1.0 - 1e-5))
+                else:
+                    opacity_multiplier = 1.0
+                eye_hidden[side] = {"blink_value": blink_value,
+                    "interior_gaussians_gated": int(gaussian_mask.sum().item()),
+                    "diagnostic_orbital_gaussians_gated": int(orbit_mask.sum().item()) if args.diagnose_gate_orbital_skin else 0,
+                    "opacity_multiplier": opacity_multiplier}
             render_aux = render(model, cam, background=background, return_aux=True)
             image = render_aux.image.clamp(0, 1)
             coverage = (1.0 - render_aux.final_T).clamp(0, 1)
+            model.raw_opacities.copy_(base_opacity)
         torch.mps.synchronize()
         arr = (image.cpu().numpy() * 255).astype(np.uint8)
         Image.fromarray(arr).save(args.output / f"{name}.png")
@@ -168,6 +230,11 @@ def main() -> None:
             cv2.imwrite(str(args.output / "neutral_coverage.png"), heat)
         metrics[name] = {"rendered": str(args.output / f"{name}.png"),
                          "max_vertex_displacement_m": float(torch.linalg.vector_norm(mesh - neutral_t, dim=-1).max().cpu()),
+                         "eye_interior_visibility": eye_hidden,
+                         "expression_appearance_branch_weights": branch_weights,
+                         "attachment_scale_ratio": attachment_scale_report,
+                         "deformation_scale_cap": float(args.max_deformation_scale),
+                         "gaussians_clipped_by_deformation_scale_cap": clipped_gaussians,
                          "foreground_pixel_fraction_coverage_gt_0_5": float(np.mean(foreground_coverage > 0.5)),
                          "foreground_pixel_mean_coverage": float(foreground_coverage.mean()),
                          "background_pixel_fraction_coverage_gt_0_1": float(np.mean(background_coverage > 0.1))}
@@ -175,7 +242,8 @@ def main() -> None:
         "checkpoint": str(args.checkpoint), "width": width, "height": height,
         "gaussian_count": len(triangle_ids), "device": "PyTorch MPS / MetalSplat",
         "camera_view": args.view, "states": metrics,
-        "render_seconds_for_five_states": time.perf_counter() - start,
+        "render_seconds_for_states": time.perf_counter() - start,
+        "state_count": len(metrics),
         "appearance_origin": "trained MetalSplat GNM-bound checkpoint",
         "render_only_scale_multiplier": args.scale_multiplier,
         "checkpoint_training_resolution": checkpoint.get("resolution"),

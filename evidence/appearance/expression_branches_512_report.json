@@ -1,0 +1,153 @@
+{
+  "experiment": "local expression-conditioned appearance branches",
+  "backend": "PyTorch MPS / MetalSplat",
+  "device": "Apple M5 16 GB",
+  "input_checkpoint": "checkpoints/gnm_expression_supervised_512.pt",
+  "output_checkpoint": "checkpoints/gnm_expression_branches_512_v2.pt",
+  "iterations_per_branch": 120,
+  "width": 512,
+  "focus_weight": 4.0,
+  "total_seconds": 10.879403417000503,
+  "peak_process_rss_bytes": 1744781312,
+  "fixed": [
+    "GNM identity",
+    "topology",
+    "expression channels",
+    "barycentric attachments",
+    "local offsets",
+    "scales"
+  ],
+  "optimized_per_branch": [
+    "raw_sh",
+    "raw_opacities"
+  ],
+  "branches": {
+    "open_vowel": {
+      "regions": [
+        "upper_lip_region",
+        "lower_lip_region",
+        "chin_region"
+      ],
+      "gaussian_count": 8588,
+      "before": {
+        "psnr_db": 32.902217864990234,
+        "ssim": 0.9470813870429993
+      },
+      "after": {
+        "psnr_db": 32.924373626708984,
+        "ssim": 0.9475792050361633
+      },
+      "training_seconds": 3.1005262920007226,
+      "loss_samples": [
+        {
+          "step": 1,
+          "loss": 0.016297293826937675
+        },
+        {
+          "step": 31,
+          "loss": 0.016129029914736748
+        },
+        {
+          "step": 61,
+          "loss": 0.016087889671325684
+        },
+        {
+          "step": 91,
+          "loss": 0.016063908115029335
+        },
+        {
+          "step": 120,
+          "loss": 0.01604679971933365
+        }
+      ]
+    },
+    "smile": {
+      "regions": [
+        "upper_lip_region",
+        "lower_lip_region",
+        "chin_region"
+      ],
+      "gaussian_count": 8588,
+      "before": {
+        "psnr_db": 25.187196731567383,
+        "ssim": 0.8265400528907776
+      },
+      "after": {
+        "psnr_db": 26.06371307373047,
+        "ssim": 0.844526469707489
+      },
+      "training_seconds": 3.323407333000432,
+      "loss_samples": [
+        {
+          "step": 1,
+          "loss": 0.08545507490634918
+        },
+        {
+          "step": 31,
+          "loss": 0.06033308431506157
+        },
+        {
+          "step": 61,
+          "loss": 0.055357906967401505
+        },
+        {
+          "step": 91,
+          "loss": 0.053579553961753845
+        },
+        {
+          "step": 120,
+          "loss": 0.05273821949958801
+        }
+      ]
+    },
+    "blink": {
+      "regions": [
+        "left_orbital_region",
+        "right_orbital_region",
+        "left_eye",
+        "right_eye"
+      ],
+      "gaussian_count": 11624,
+      "before": {
+        "psnr_db": 18.226547241210938,
+        "ssim": 0.8025003671646118
+      },
+      "after": {
+        "psnr_db": 18.504899978637695,
+        "ssim": 0.81633460521698
+      },
+      "training_seconds": 3.1703369580009166,
+      "loss_samples": [
+        {
+          "step": 1,
+          "loss": 0.15354904532432556
+        },
+        {
+          "step": 31,
+          "loss": 0.1017540693283081
+        },
+        {
+          "step": 61,
+          "loss": 0.09178005158901215
+        },
+        {
+          "step": 91,
+          "loss": 0.08905336260795593
+        },
+        {
+          "step": 120,
+          "loss": 0.08793088048696518
+        }
+      ]
+    }
+  },
+  "visual_evidence": {
+    "open_vowel": "outputs/appearance/expression_branches_512_v2/open_vowel_after.png",
+    "smile": "outputs/appearance/expression_branches_512_v2/smile_after.png",
+    "blink": "outputs/appearance/expression_branches_512_v2/blink_after.png"
+  },
+  "limitations": [
+    "three fitted synthetic expression references",
+    "appearance branch interpolation requires runtime validation"
+  ]
+}

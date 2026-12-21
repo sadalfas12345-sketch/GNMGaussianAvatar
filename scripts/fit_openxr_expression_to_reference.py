@@ -28,6 +28,11 @@ def main() -> None:
     ap.add_argument("--reference", type=Path, default=Path("assets/references/expressions/view_03_open_vowel.png"))
     ap.add_argument("--camera-view", default="view_03.png")
     ap.add_argument("--output", type=Path, default=Path("outputs/references/expressions/open_vowel_fit.json"))
+    ap.add_argument("--channels", nargs="+", default=["jaw_drop", "lower_lip_depressor_l", "lower_lip_depressor_r",
+        "upper_lip_raiser_l", "upper_lip_raiser_r", "lip_stretcher_l", "lip_stretcher_r"])
+    ap.add_argument("--regions", nargs="+", default=["upper_lip_region", "lower_lip_region", "chin_region"])
+    ap.add_argument("--initial-values", nargs="+", type=float,
+        help="Initial value for each channel; defaults to 0.5 for jaw_drop and 0.0 otherwise")
     args = ap.parse_args()
     t0 = time.perf_counter()
     image = np.asarray(Image.open(args.reference).convert("RGB"), np.uint8)
@@ -53,7 +58,10 @@ def main() -> None:
 
     groups = np.asarray(gnm.vertex_groups)
     group_names = list(gnm.vertex_group_names)
-    region_names = ["upper_lip_region", "lower_lip_region", "chin_region"]
+    region_names = args.regions
+    missing_regions = [name for name in region_names if name not in group_names]
+    if missing_regions:
+        raise ValueError(f"GNM model is missing requested vertex groups: {missing_regions}")
     region_masks = {name: groups[group_names.index(name), correspondence] > .25 for name in region_names}
     mouth_mask = np.logical_or.reduce(list(region_masks.values()))
     stable_mask = ~mouth_mask
@@ -71,10 +79,17 @@ def main() -> None:
         raise RuntimeError("Could not recover fixed camera from stable GLR landmarks")
     cv2.solvePnPRefineLM(object_points[stable_mask][inliers[:, 0]], target[stable_mask][inliers[:, 0]], K, None, rvec, tvec)
 
-    fit_channels = ["jaw_drop", "lower_lip_depressor_l", "lower_lip_depressor_r",
-                    "upper_lip_raiser_l", "upper_lip_raiser_r", "lip_stretcher_l", "lip_stretcher_r"]
+    fit_channels = args.channels
     channel_index = {name: i for i, name in enumerate(xr.expression_names)}
-    initial = np.array([.5, .2, .2, .1, .1, .05, .05], np.float64)
+    missing_channels = [name for name in fit_channels if name not in channel_index]
+    if missing_channels:
+        raise ValueError(f"OpenXR model is missing requested channels: {missing_channels}")
+    if args.initial_values is not None and len(args.initial_values) != len(fit_channels):
+        raise ValueError("--initial-values must have one value per --channels item")
+    # A positive probe value is required because scipy's relative diff_step
+    # otherwise collapses to ~1e-10 for channels initialized exactly at zero.
+    initial = (np.asarray(args.initial_values, np.float64) if args.initial_values is not None else
+               np.asarray([.5 if name == "jaw_drop" else .05 for name in fit_channels], np.float64))
     def predicted(values: np.ndarray) -> np.ndarray:
         channels = np.zeros((1, len(channel_index)), np.float32)
         for name, value in zip(fit_channels, values):
@@ -106,14 +121,18 @@ def main() -> None:
         "reference": str(args.reference), "camera_reference": args.camera_view,
         "landmark_detector": "official GNM GLR V4 / VIT_LARGE / 729 landmarks",
         "stable_camera_landmarks": int(stable_mask.sum()), "stable_camera_inliers": int(len(inliers)),
-        "mouth_landmarks": int(mouth_mask.sum()), "camera_matrix": K.tolist(),
+        "fit_landmarks": int(mouth_mask.sum()), "camera_matrix": K.tolist(),
         "rotation_vector": rvec.reshape(-1).tolist(), "translation_vector": tvec.reshape(-1).tolist(),
         "initial_expression": dict(zip(fit_channels, initial.tolist())),
         "fitted_expression": dict(zip(fit_channels, fit_result.x.tolist())),
-        "mouth_alignment_before": stats(before), "mouth_alignment_after": stats(after),
+        "fit_regions": region_names,
+        "fit_region_landmarks_xy": target[mouth_mask].tolist(),
+        "reference_image_size": [int(width), int(height)],
+        "region_alignment_before": stats(before), "region_alignment_after": stats(after),
         "optimizer_success": bool(fit_result.success), "optimizer_evaluations": int(fit_result.nfev),
         "overlay": str(overlay), "runtime_seconds": time.perf_counter() - t0,
-        "limits": ["expression fitting uses one generated expression reference", "alignment is limited to GLR mouth-region points"]
+        "limits": ["expression fitting uses one generated expression reference",
+                   "alignment is limited to GLR points selected by fit_regions"]
     }
     args.output.write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))

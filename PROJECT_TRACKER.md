@@ -270,3 +270,28 @@ the earlier estimate did not separately budget these new gates.
 - 2026-12-22: Investigated the profile hair silhouette with a 384-cubed visual hull and 32,184 hair attachments (58,885 total splats) at proxy scale. Uniform sampling reached 29.3470 dB / 0.953397 on the holdout; 8,046- and 16,092-point shells reached 29.2267/0.952698 and 29.5544/0.954199. The inspected 8k/16k/32k profiles remain visibly similar, with the same weak bun boundary and scalp speckles. Tested visibility-balanced selection with the existing mean-density weights, then stronger inverse-density weights and maximum-across-view aggregation. Holdout stayed 29.37/0.9520, 29.14/0.9498 and 29.27/0.9508 respectively; inspected comparisons showed no meaningful bun improvement. No 512px run was made. This rejects shell count and these sampling heuristics as the profile fix; appearance remains failed. Evidence is under `evidence/appearance/hair_shell*`.
 
 - 2026-12-22: Rendered and inspected a 4.42-second audio-driven diagnostic using the 103,486-splat dense-skin checkpoint. The learned Wav2ARKit curves were converted through OpenXR and official GNM on MPS; MetalSplat also ran on MPS. The 133-frame loop measured 44.97 FPS, 21.78 ms p50 / 22.27 ms p95, including an outer-depth pass at 4.99 ms p50; peak process RSS was 1.62 GB. Mean interior visibility after the depth test was 0.77%. The watched frames still show broken, speckled lips and no clean teeth/tongue articulation, although head yaw is visible. This is a failed diagnostic, not the final animation, and does not demonstrate streaming or 60-second playback. Evidence: `evidence/animation/dense_skin_scale030_speech_diagnostic.mp4` and `.json`.
+
+- 2026-12-22: Fixed the expression optimizer's zero-start finite-difference
+  issue: channels initialized at exactly zero were only perturbed by about
+  1e-10. With positive probes, the aligned smile fit improved from 14.91 px
+  median to 1.89 px (p95 4.23 px); the blink fit reached 5.68 px RMSE.
+  Generated and GLR-aligned smile/blink reference photos are recorded as
+  synthetic references, not independent captures. A 512px MPS appearance fit
+  learned the open-vowel target while retaining three neutral anchors; the
+  open-vowel target moved from 25.40 dB / 0.8552 SSIM to 32.83 dB / 0.9472.
+  Separate local smile and blink appearance branches improved their training
+  targets only modestly (smile SSIM 0.8265→0.8445; blink 0.8025→0.8163).
+  The inspected front/smile/blink comparison still has lip speckles, eyelid
+  artifacts and the earlier scalp/hairline defects. Do not accept the branch
+  iteration or assign a score. Evidence: `evidence/expressions/`,
+  `evidence/appearance/expression_branch_training_comparison.png`, and
+  `evidence/appearance/expression_branches_512_report.json`.
+
+- 2026-12-22: Rendered and watched a 5.42-second 512px audio demo with a
+  one-second OpenXR smile lead-in and learned Wav2ARKit speech curves, using
+  official GNM expression conversion and separate low-amplitude root yaw.
+  The 163-frame loop measured 21.60 FPS, 44.91 ms p50 / 58.66 ms p95, and
+  1.63 GB peak process RSS. The watched clip has subtle speech articulation
+  and visible lip/cheek speckles; it fails the visual gate and the 30 FPS
+  end-to-end target. The clip is a diagnostic, not a final demo:
+  `evidence/animation/expression_and_speech_512_diagnostic.mp4`.

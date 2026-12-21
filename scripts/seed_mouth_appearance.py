@@ -17,7 +17,7 @@ import numpy as np
 import torch
 from PIL import Image
 from scipy.spatial import cKDTree
-from gnm.shape import gnm_numpy
+from gnm.shape import gnm_landmarks, gnm_numpy
 from gnm.shape.conversion.openxr import openxr_conversion
 
 
@@ -72,23 +72,22 @@ def main() -> None:
     valid = (xyz_cam[:, 2] > 0.05) & (px >= 0) & (px < w) & (py >= 0) & (py < h)
 
     hsv = cv2.cvtColor(image, cv2.COLOR_RGB2HSV)
-    # Material ROIs are annotated against this single expression photograph;
-    # the color values themselves are sampled from the pixels, not painted.
-    def polygon_mask(points: list[tuple[int, int]]) -> np.ndarray:
-        mask = np.zeros((h, w), np.uint8)
-        cv2.fillPoly(mask, [np.asarray(points, np.int32)], 1)
-        return mask.astype(bool)
-
-    tooth_mask = polygon_mask([(187, 290), (228, 290), (233, 295), (229, 300),
-                               (187, 300), (183, 295)])
-    tooth_mask |= polygon_mask([(181, 309), (235, 309), (233, 318), (226, 321),
-                                (187, 321), (181, 317)])
-    tooth_mask &= (hsv[..., 1] < 80) & (hsv[..., 2] > 130)
-    gum_mask = polygon_mask([(184, 297), (232, 297), (233, 303), (184, 303)])
-    gum_mask &= (hsv[..., 0] < 18) & (hsv[..., 1] > 35) & (hsv[..., 2] > 75)
-    tongue_mask = polygon_mask([(176, 299), (240, 299), (238, 309), (230, 313),
-                                (183, 313), (176, 309)])
-    tongue_mask &= (hsv[..., 0] < 18) & (hsv[..., 1] > 35) & (hsv[..., 2] > 75)
+    # Derive the aperture from official GNM sparse mouth landmarks. Segment
+    # tooth and mucosa pixels from the actual expression photograph instead
+    # of annotating fixed image-coordinate polygons.
+    sparse = gnm_landmarks.load_landmarks(gnm_numpy.GNMLandmarksType.HEAD_SPARSE_68)
+    sparse_xyz = np.sum(expr_vertices[sparse.indices] * sparse.weights[..., None], axis=1)
+    mouth_xyz = sparse_xyz[48:68] @ R.T + t
+    mouth_uv = np.stack((K[0, 0] * mouth_xyz[:, 0] / np.maximum(mouth_xyz[:, 2], 1e-6) + K[0, 2],
+                         K[1, 1] * mouth_xyz[:, 1] / np.maximum(mouth_xyz[:, 2], 1e-6) + K[1, 2]), axis=-1)
+    aperture = np.zeros((h, w), np.uint8)
+    cv2.fillConvexPoly(aperture, np.rint(mouth_uv).astype(np.int32), 1)
+    aperture = cv2.dilate(aperture, np.ones((3, 3), np.uint8))
+    inner_aperture = cv2.erode(aperture, np.ones((3, 3), np.uint8), iterations=1).astype(bool)
+    tooth_mask = (inner_aperture & (hsv[..., 1] < 65) & (hsv[..., 2] > 165) &
+                  (image.min(axis=-1) > 125) & ((image.max(axis=-1) - image.min(axis=-1)) < 70))
+    pink_mask = inner_aperture & (((hsv[..., 0] < 16) | (hsv[..., 0] > 172)) &
+                                  (hsv[..., 1] > 45) & (hsv[..., 2] > 70))
     groups = {
         "teeth": set(gnm.triangle_indices_for_group("teeth").tolist()),
         "gums": set(gnm.triangle_indices_for_group("gums").tolist()),
@@ -96,28 +95,34 @@ def main() -> None:
     }
     tri_id_set = triangle_ids
     selected = {name: np.isin(tri_id_set, np.fromiter(ids, dtype=np.int32)) for name, ids in groups.items()}
-    colors = torch.sigmoid(checkpoint["model_state"]["raw_colors"].detach().cpu()).numpy()
+    state = checkpoint["model_state"]
+    sh_degree = int(checkpoint.get("sh_degree", 0))
+    if sh_degree == 0:
+        colors = torch.sigmoid(state["raw_colors"].detach().cpu()).numpy()
+    else:
+        from metalsplat.sh_color import SH_C0
+        colors = (state["raw_sh"][:, 0, :].detach().cpu().numpy() * SH_C0 + 0.5).clip(0, 1)
     opacities = torch.sigmoid(checkpoint["model_state"]["raw_opacities"].detach().cpu()).numpy()
     updated: dict[str, dict[str, object]] = {}
     overlay = image.copy()
-    fallback_mucosa = image[tongue_mask].astype(np.float32).mean(axis=0) / 255.0
+    segmentation = np.zeros_like(image)
+    segmentation[pink_mask] = (230, 70, 110)
+    segmentation[tooth_mask] = (245, 245, 240)
+    segmentation_path = args.output.with_suffix(".segmentation.png")
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(segmentation).save(segmentation_path)
 
-    for name, mask in (("teeth", tooth_mask), ("gums", gum_mask), ("tongue", tongue_mask)):
+    for name, mask in (("teeth", tooth_mask), ("gums", pink_mask), ("tongue", pink_mask)):
         coords_yx = np.argwhere(mask)
         tree = cKDTree(coords_yx[:, ::-1].astype(np.float32)) if len(coords_yx) else None
-        source_mean = (image[coords_yx[:, 0], coords_yx[:, 1]].astype(np.float32).mean(axis=0) / 255.0
-                       if len(coords_yx) else fallback_mucosa)
-        if name == "gums":
-            source_mean = fallback_mucosa
-        colors[selected[name]] = source_mean
-        opacities[selected[name]] = 0.97
         ids = np.flatnonzero(selected[name] & valid)
         if tree is None or len(ids) == 0:
             updated[name] = {"candidate_gaussians": int(selected[name].sum()), "sampled_gaussians": 0,
-                             "fallback_sample_rgb": source_mean.tolist()}
+                             "segmented_pixels": int(len(coords_yx))}
             continue
         d, nearest = tree.query(np.stack((px[ids], py[ids]), axis=-1), k=1)
-        keep = d <= 8.0
+        max_sample_distance = 2.0 if name == "teeth" else 3.0
+        keep = d <= max_sample_distance
         good_ids = ids[keep]
         sampled_pixels = coords_yx[nearest[keep]][:, ::-1]
         if len(good_ids):
@@ -132,12 +137,30 @@ def main() -> None:
         updated[name] = {
             "candidate_gaussians": int(selected[name].sum()),
             "sampled_gaussians": int(len(good_ids)),
-            "fallback_sample_rgb": source_mean.tolist(),
+            "segmented_pixels": int(len(coords_yx)),
+            "maximum_sampling_distance_px": max_sample_distance,
             "mean_sample_rgb": color_mean,
         }
 
-    state = checkpoint["model_state"]
-    state["raw_colors"] = torch.logit(torch.as_tensor(np.clip(colors, 1e-4, 1 - 1e-4), dtype=torch.float32))
+    if sh_degree == 0:
+        state["raw_colors"] = torch.logit(torch.as_tensor(np.clip(colors, 1e-4, 1 - 1e-4), dtype=torch.float32))
+    else:
+        from metalsplat.sh_color import SH_C0
+        raw_sh = state["raw_sh"].detach().cpu().clone()
+        # The seed is observed from a single calibrated camera. Store its
+        # sampled tooth/mucosa color as a view-independent DC value for only
+        # the matched interior points; leave all other SH coefficients intact.
+        for name in ("teeth", "gums", "tongue"):
+            coords_yx = np.argwhere(tooth_mask if name == "teeth" else pink_mask)
+            ids = np.flatnonzero(selected[name] & valid)
+            if len(coords_yx) and len(ids):
+                tree = cKDTree(coords_yx[:, ::-1].astype(np.float32))
+                d, nearest = tree.query(np.stack((px[ids], py[ids]), axis=-1), k=1)
+                keep = d <= (2.0 if name == "teeth" else 3.0)
+                ids = ids[keep]
+                raw_sh[ids, 0, :] = (torch.as_tensor(colors[ids], dtype=torch.float32) - 0.5) / SH_C0
+                raw_sh[ids, 1:, :] = 0.0
+        state["raw_sh"] = raw_sh
     state["raw_opacities"] = torch.logit(torch.as_tensor(np.clip(opacities, 1e-4, 1 - 1e-4), dtype=torch.float32))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     torch.save(checkpoint, args.output)
@@ -149,7 +172,9 @@ def main() -> None:
         "expression_alignment_report": str(args.expression_report),
         "reference": str(args.reference), "camera_reference": args.camera_view,
         "groups": updated, "projection_overlay": str(overlay_path),
-        "limits": ["single generated open-vowel view seeds only visible inner-mouth samples",
+        "segmentation_image": str(segmentation_path),
+        "color_model": "per-Gaussian RGB" if sh_degree == 0 else f"SH degree {sh_degree}, sampled interior points written to view-independent DC",
+        "limits": ["single generated open-vowel view seeds only detected visible inner-mouth samples",
                    "this is not temporal lip-sync validation", "camera and jaw expression require visual review"],
     }
     args.output.with_suffix(".json").write_text(json.dumps(report, indent=2) + "\n")

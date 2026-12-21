@@ -1,0 +1,30 @@
+{
+  "input": "assets/references/expressions/view_03_smile.png",
+  "template": "assets/references/expanded/view_03.png",
+  "output": "assets/references/expressions/view_03_smile_aligned.png",
+  "landmark_model": "official GNM GLR V4 / VIT_LARGE / 729 landmarks",
+  "stable_landmark_count": 630,
+  "ransac_inlier_count": 469,
+  "stable_alignment_median_px": 2.0497379302978516,
+  "stable_alignment_p95_px": 11.298565864562988,
+  "affine_source_to_template": [
+    [
+      0.3394231835216658,
+      0.0009012221752435476,
+      -4.269661819540045
+    ],
+    [
+      -0.0009012221752435476,
+      0.3394231835216658,
+      -0.06851195975954386
+    ]
+  ],
+  "excluded_gnm_regions": [
+    "upper_lip_region",
+    "lower_lip_region",
+    "chin_region"
+  ],
+  "limitations": [
+    "2D similarity normalization does not guarantee identity or expression correspondence"
+  ]
+}

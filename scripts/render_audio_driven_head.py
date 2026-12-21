@@ -17,6 +17,7 @@ from metalsplat import Camera, GaussianModel, render
 from gnm.shape import gnm_landmarks, gnm_numpy, gnm_pytorch
 from gnm.shape.conversion.openxr import openxr_conversion
 from gnm_gaussian_avatar import GaussianAttachment
+from gnm_gaussian_avatar.appearance import apply_expression_appearance_branches
 from gnm_gaussian_avatar.audio import OPENXR_68
 
 
@@ -143,6 +144,9 @@ def main() -> None:
     interior_gaussians = np.zeros(len(means), dtype=bool)
     if checkpoint is not None:
         model.load_state_dict(checkpoint["model_state"])
+        appearance_branches = checkpoint.get("expression_appearance_branches", {})
+        branch_base_color = getattr(model, model.color_param_name).detach().clone()
+        branch_base_opacity = model.raw_opacities.detach().clone()
         interior_triangles = np.unique(np.concatenate([
             gnm.triangle_indices_for_group(name)
             for name in ("teeth", "gums", "tongue")
@@ -188,7 +192,7 @@ def main() -> None:
     outer_depth_ms = []
     interior_visible_fraction = []
     interior_depth_visible_fraction = []
-    base_opacities = torch.sigmoid(model.raw_opacities.detach()).cpu().numpy()
+    appearance_branch_weights = []
     sparse_landmarks = gnm_landmarks.load_landmarks(gnm_numpy.GNMLandmarksType.HEAD_SPARSE_68)
     camera_R_np = camera.R_wc.detach().cpu().numpy()
     camera_t_np = camera.t_wc.detach().cpu().numpy()
@@ -202,6 +206,14 @@ def main() -> None:
         yaw = float(args.yaw_amplitude * np.sin(2 * np.pi * i / max(1, len(pca_curves))) * 1.5)
         pose_t[0, 0, 1] = yaw
         with torch.no_grad():
+            if checkpoint is not None and appearance_branches:
+                frame_values = dict(zip(OPENXR_68, openxr_curves[i].tolist(), strict=True))
+                appearance_branch_weights.append(apply_expression_appearance_branches(
+                    model, appearance_branches, frame_values, branch_base_color, branch_base_opacity))
+            elif checkpoint is not None:
+                model.raw_opacities.copy_(branch_base_opacity)
+                getattr(model, model.color_param_name).copy_(branch_base_color)
+            base_opacities = torch.sigmoid(model.raw_opacities.detach()).cpu().numpy()
             mesh = gnm_torch(identity_t, expr_t, pose_t, translation)[0]
             means_i, rotations_i, scales_i = attachment.evaluate(mesh, faces)
             model.means.copy_(means_i)
@@ -300,6 +312,11 @@ def main() -> None:
         "camera_reference": args.camera_view if checkpoint is not None else "canonical synthetic camera",
         "motion_source": "learned Wav2ARKit audio curves mapped to OpenXR and converted by official GNM converter",
         "appearance_checkpoint": str(args.checkpoint) if args.checkpoint else None,
+        "expression_appearance_branch_weights": {
+            name: {"mean": float(np.mean([w.get(name, 0.0) for w in appearance_branch_weights])),
+                   "max": float(np.max([w.get(name, 0.0) for w in appearance_branch_weights]))}
+            for name in (appearance_branch_weights[0].keys() if appearance_branch_weights else [])
+        },
         "visual_status": "trained GNM-bound appearance diagnostic; must be visually reviewed before acceptance",
         "limitations": ["offline utterance inference, not streaming", "no ground-truth phoneme alignment available", "head pose is a separate demo curve, not audio-estimated", "mouth articulation quality still requires visual review"],
     }

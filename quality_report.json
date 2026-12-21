@@ -10,7 +10,7 @@
         "image sharpness and occlusion audit"
       ],
       "score": null,
-      "status": "nine candidate neutral views plus one same-camera open-vowel expression reference; GLR detected all 9 neutral views and the new expression; cross-expression identity review remains partial",
+      "status": "nine neutral candidate views plus generated smile and blink expression references. GLR-based 2D similarity alignment to view_03 achieved stable-landmark median 2.05 px / p95 11.30 px for smile and 1.20 px / p95 15.87 px for blink; cross-expression identity remains unscored and generated references are not independent captures.",
       "evidence": [
         "assets/references/00_front.png",
         "assets/references/01_three_quarter.png",
@@ -19,7 +19,13 @@
         "assets/references/expanded/metadata.json",
         "outputs/references/expanded/landmark_report.json",
         "assets/references/expressions/view_03_open_vowel.png",
-        "evidence/appearance/expression_reference_pair.png"
+        "evidence/appearance/expression_reference_pair.png",
+        "assets/references/expressions/view_03_smile.png",
+        "assets/references/expressions/view_03_smile_aligned.png",
+        "assets/references/expressions/view_03_blink.png",
+        "assets/references/expressions/view_03_blink_aligned.png",
+        "evidence/expressions/smile_alignment.json",
+        "evidence/expressions/blink_alignment.json"
       ]
     },
     "tripo_reconstruction": {
@@ -50,13 +56,18 @@
         "fixed attachment retention under deformation"
       ],
       "score": null,
-      "status": "shared-identity camera calibration passed numeric PnP gate on 9/9 neutral candidate views. One open-vowel expression was refit from 437 stable GLR inliers; 99 mouth landmarks improved from 9.01 px median / 11.73 px p95 to 2.27 px / 4.18 px. Tooth/tongue color transfer still leaks in animation; regional dynamic correspondence remains failed/unscored",
+      "status": "nine neutral camera fits pass; open-vowel GNM expression fit reaches 2.29 px median / 4.26 px p95, aligned smile fit reaches 1.89 / 4.23 px, and blink fit reaches 5.68 px RMSE. These are GLR landmark correspondences only; rendered eye and mouth appearance still fail visual inspection, so no score.",
       "evidence": [
         "benchmarks/m5_gnm_attachment.json",
         "outputs/metal_head/expression_pose_grid.png",
         "outputs/references/camera_fit/camera_calibration_report.json",
         "evidence/appearance/open_vowel_expression_fit.json",
-        "evidence/appearance/open_vowel_expression_fit.png"
+        "evidence/appearance/open_vowel_expression_fit.png",
+        "evidence/expressions/open_vowel_fit.json",
+        "evidence/expressions/smile_fit.json",
+        "evidence/expressions/blink_fit.json",
+        "evidence/expressions/smile_fit.png",
+        "evidence/expressions/blink_fit.png"
       ]
     },
     "deformation_transfer": {
@@ -70,7 +81,8 @@
       "evidence": [
         "outputs/metal_head/expression_pose_grid.png",
         "benchmarks/gnm_expression_mps.json",
-        "outputs/backend_512/gnm_mps/metalsplat_report.json"
+        "outputs/backend_512/gnm_mps/metalsplat_report.json",
+        "benchmarks/gnm_region_attachment_diagnostics.json"
       ]
     },
     "appearance_preservation": {
@@ -80,7 +92,7 @@
         "geometry and opacity drift"
       ],
       "score": null,
-      "status": "failed_visual_gate_after_corrected_hair_attachment_frames; geometric frame degeneracy fixed and verified across six expressions/poses, but inspected 512px front, three-quarter and profile still show soft facial detail, scalp speckles and profile hairline mismatch; score remains null",
+      "status": "expression-conditioned appearance experiments were run on MPS at 512x545. Open-vowel target improves from 25.40 dB / 0.8552 SSIM to 32.83 dB / 0.9472 in the combined multi-expression candidate; smile/blink branches make small numeric improvements but inspected outputs retain mouth speckles and eyelid artifacts. Hairline/scalp artifacts remain. Failed visual gate; score null.",
       "evidence": [
         "evidence/appearance/holdout_threequarter_128_report.json",
         "evidence/appearance/holdout_profile_128_report.json",
@@ -128,7 +140,14 @@
         "evidence/appearance/hair_shell32k_sampling_proxy.png",
         "evidence/appearance/hair_shell32k_sampling_power_proxy.png",
         "evidence/appearance/hair_shell32k_mean_vs_max_weights.png",
-        "evidence/appearance/hair_sh_half_comparison.png"
+        "evidence/appearance/hair_sh_half_comparison.png",
+        "evidence/appearance/expression_branch_training_comparison.png",
+        "evidence/appearance/expression_branches_512_report.json",
+        "evidence/appearance/open_vowel_512_expression_supervision.png",
+        "evidence/appearance/expression_branches_512_smile.png",
+        "evidence/appearance/expression_branches_512_blink.png",
+        "evidence/appearance/mouth_offset_expression_sweep.png",
+        "evidence/appearance/open_vowel_seeded_expression_comparison.png"
       ],
       "pilot_results": {
         "backend": "MetalSplat / PyTorch MPS",
@@ -848,7 +867,7 @@
         "steady-state playback fps"
       ],
       "score": null,
-      "status": "offline learned audio-to-OpenXR-to-native-GNM speech was rendered and visually inspected with the 103,486-splat appearance candidate; 44.97 FPS for 4.42 seconds on MPS/Metal, but mouth appearance is visibly corrupted and teeth/tongue motion is not readable; no streaming or 60-second pass; score remains null",
+      "status": "5.42-second fixed-camera audio-driven speech with a 1-second explicit GNM smile lead-in was rendered and inspected. Wav2ARKit curves drive OpenXR and official GNM; separate root yaw is applied. 163 frames rendered at 21.60 FPS, p50 44.91 ms / p95 58.66 ms; 1.63 GB peak RSS. The video has visible mouth speckling and subtle speech motion; fails visual quality and 30 FPS end-to-end gate; score null.",
       "evidence": [
         "outputs/metal_head/expression_pose_grid.png",
         "outputs/metal_head/render_report.json",
@@ -857,7 +876,9 @@
         "evidence/animation/mps_outer_depth_speech_diagnostic.mp4",
         "evidence/animation/mps_outer_depth_speech_report.json",
         "evidence/animation/dense_skin_scale030_speech_diagnostic.mp4",
-        "evidence/animation/dense_skin_scale030_speech_report.json"
+        "evidence/animation/dense_skin_scale030_speech_report.json",
+        "evidence/animation/expression_and_speech_512_diagnostic.mp4",
+        "evidence/animation/expression_and_speech_512_diagnostic.json"
       ],
       "offline_audio_evidence": {
         "audio_duration_seconds": 4.422375,
@@ -979,12 +1000,14 @@
         "visual defects"
       ],
       "score": null,
-      "status": "diagnostics_rendered_and_inspected_but_visual_gate_failed",
+      "status": "latest 5.42-second expression-and-speech clip was watched frame by frame. Smile lead-in is visible, then learned speech curves produce only subtle mouth changes; cheek/lip speckles remain. Render loop is 21.60 FPS. This is a diagnostic, not an accepted final video; quality score null.",
       "evidence": [
         "evidence/animation/mps_outer_depth_speech_diagnostic.mp4",
         "evidence/audio/mouthseed_depthtest_diagnostic.mp4",
         "evidence/animation/dense_skin_scale030_speech_diagnostic.mp4",
-        "evidence/animation/dense_skin_scale030_speech_report.json"
+        "evidence/animation/dense_skin_scale030_speech_report.json",
+        "evidence/animation/expression_and_speech_512_diagnostic.mp4",
+        "evidence/animation/expression_and_speech_512_diagnostic.json"
       ]
     }
   },
@@ -1103,5 +1126,47 @@
     "psnr_db": 28.92449951171875,
     "ssim": 0.9356971979141235,
     "caveat": "visually soft; pilot only"
+  },
+  "expression_appearance_diagnostics": {
+    "expression_fit_optimizer_fix": "Finite-difference optimization from exact-zero starting values provided near-zero perturbations. Positive initialization now probes all requested channels.",
+    "smile_alignment_px": {
+      "before_median": 14.9122,
+      "after_median": 1.8867,
+      "after_p95": 4.2297
+    },
+    "blink_alignment_px": {
+      "after_median": 4.9755,
+      "after_p95": 9.8704,
+      "after_rmse": 5.6773
+    },
+    "512px_audio_demo": {
+      "duration_seconds": 5.422375,
+      "frames": 163,
+      "render_fps": 21.6035,
+      "frame_latency_p50_ms": 44.9097,
+      "frame_latency_p95_ms": 58.6612,
+      "peak_process_rss_bytes": 1625833472,
+      "motion": "1-second smile lead-in plus learned Wav2ARKit speech curves; fixed camera with separate low-amplitude GNM yaw",
+      "visual_review": "watched: lip speckles remain, speech articulation is subtle; fails final visual and 30 FPS gates"
+    },
+    "appearance_branch_iteration": {
+      "training_seconds": 10.8794,
+      "peak_process_rss_bytes": 1744781312,
+      "open_vowel_ssim_before_after": [
+        0.94708,
+        0.94758
+      ],
+      "smile_ssim_before_after": [
+        0.82654,
+        0.84453
+      ],
+      "blink_ssim_before_after": [
+        0.8025,
+        0.81633
+      ],
+      "visual_review": "contact sheet inspected; expression-specific local branches did not remove visible mouth or eyelid artifacts; branch approach not accepted"
+    },
+    "scores": null,
+    "score_note": "No 0-100 score assigned because the rendering evidence remains visibly below the target."
   }
 }
