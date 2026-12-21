@@ -80,7 +80,7 @@
         "geometry and opacity drift"
       ],
       "score": null,
-      "status": "512x545 multiview MPS appearance gate failed. Matched RGB/SH, longer training, center-offset restriction and fixed-budget hair-shell sampling were tested with visual evidence. None fixes the scalp/silhouette defects. Score stays null.",
+      "status": "failed_visual_gate_after_corrected_hair_attachment_frames; geometric frame degeneracy fixed and verified across six expressions/poses, but inspected 512px front, three-quarter and profile still show soft facial detail, scalp speckles and profile hairline mismatch; score remains null",
       "evidence": [
         "evidence/appearance/holdout_threequarter_128_report.json",
         "evidence/appearance/holdout_profile_128_report.json",
@@ -111,7 +111,11 @@
         "evidence/appearance/proxy_offset_bound_comparison.png",
         "evidence/appearance/hair_sampling_proxy_comparison.png",
         "evidence/appearance/hair_sampling_visibility_proxy_comparison.png",
-        "evidence/appearance/hair_shell_resolution_proxy_comparison.png"
+        "evidence/appearance/hair_shell_resolution_proxy_comparison.png",
+        "evidence/appearance/512_corrected_hair_frames_three_view_comparison.png",
+        "evidence/attachment/gnm_region_attachment_invalid_baseline.json",
+        "evidence/attachment/gnm_region_attachment_orthonormal512.json",
+        "outputs/appearance/sh_degree1_shell_orthonormal256_512/training_report.json"
       ],
       "pilot_results": {
         "backend": "MetalSplat / PyTorch MPS",
@@ -575,6 +579,45 @@
           "peak_process_rss_bytes": 774897664,
           "visual_review": "Compared to same-budget 256^3 hull. Three-view proxy still shows no meaningful change; metrics fall slightly. No 512px fit."
         }
+      },
+      "orthonormal_hair_frame_fix_512": {
+        "status": "mechanical_attachment_pass_visual_appearance_fail",
+        "host": "Apple M5 16 GB",
+        "backend": "MetalSplat / PyTorch MPS",
+        "resolution": [
+          512,
+          545
+        ],
+        "gaussian_count": 34747,
+        "hair_shell_gaussian_count": 8046,
+        "training_iterations": 250,
+        "training_seconds": 39.768008834000284,
+        "peak_process_rss_bytes": 821690368,
+        "held_out_view": "view_04.png",
+        "held_out_psnr_db": 27.7539,
+        "held_out_ssim": 0.89278,
+        "previous_singular_frame_psnr_db": 26.9618,
+        "previous_singular_frame_ssim": 0.888146,
+        "held_out_delta_psnr_db": 0.7921,
+        "held_out_delta_ssim": 0.004634,
+        "previous_hair_frame_orthogonality_error_p95": 1.4142135623731151,
+        "previous_hair_frame_orthogonality_error_max": 1.4142135623731755,
+        "corrected_hair_frame_orthogonality_error_p95": 5.244536750743646e-07,
+        "corrected_hair_frame_orthogonality_error_max": 9.821100824592018e-07,
+        "states_checked": [
+          "neutral",
+          "smile",
+          "jaw_open",
+          "blink",
+          "asymmetric",
+          "head_yaw_0p2rad"
+        ],
+        "visual_review": "Inspected 512px front, three-quarter and profile comparison. Still too soft; colored scalp speckles and incorrect profile hairline/bun remain. Failed appearance gate; no quality score assigned.",
+        "comparison": "evidence/appearance/512_corrected_hair_frames_three_view_comparison.png",
+        "diagnostics": [
+          "evidence/attachment/gnm_region_attachment_invalid_baseline.json",
+          "evidence/attachment/gnm_region_attachment_orthonormal512.json"
+        ]
       }
     },
     "animation": {

@@ -300,3 +300,9 @@ teeth/tongue do not articulate cleanly. The short clip exceeds 30 FPS, but its
 visual gate fails and it does not establish a 60-second streaming-audio run.
 The failed clip and machine-readable report are in
 `../evidence/animation/`.
+
+## 2026-12-22: singular hair frames traced and corrected
+
+The hair-shell builder previously accepted zero visual-hull gradients and could project its fixed tangent axis parallel to a shell normal. This created rank-deficient local rotation matrices: 3,441/8,046 hair splats in the old 512px checkpoint had p95 orthogonality error 1.414. The builder now falls back to the shell point displacement from its GNM surface anchor (then the GNM face normal if needed), selects the least-aligned basis axis when the preferred tangent degenerates, and rejects frames whose orthogonality error exceeds 1e-4. The generated 256-cubed shell reported 3,755 fallback normals; all 8,046 corrected frames passed.
+
+The corrected checkpoint was tested across neutral, smile, jaw opening, blink, asymmetric expression and 0.2 rad head yaw. Corrected hair-frame orthogonality p95/max were 5.24e-7/9.82e-7, with no degenerate bound triangles. A matched 250-iteration 512x545 MPS appearance fit took 39.77 s at 822 MB peak RSS and improved held-out view 04 from 26.9618 dB / 0.888146 SSIM to 27.7539 dB / 0.892780. This establishes a numeric improvement after fixing the singular frames. It does not pass appearance review: the inspected front, three-quarter and profile remain soft, retain colored scalp speckles and have a visibly incorrect profile hairline/bun. Keep the appearance score null. Evidence: `../evidence/attachment/gnm_region_attachment_invalid_baseline.json`, `../evidence/attachment/gnm_region_attachment_orthonormal512.json`, and `../evidence/appearance/512_corrected_hair_frames_three_view_comparison.png`.

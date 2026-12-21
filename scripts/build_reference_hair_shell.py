@@ -278,17 +278,35 @@ def main() -> None:
     bind_bitangent = np.cross(bind_normal, bind_tangent)
     bind_frame = np.stack((bind_tangent, bind_bitangent, bind_normal), axis=-1)
     hair_normals = candidate_normals.copy()
-    hair_normals /= np.maximum(np.linalg.norm(hair_normals, axis=1, keepdims=True), 1e-8)
+    normal_lengths = np.linalg.norm(hair_normals, axis=1)
+    degenerate_normal = normal_lengths < 1e-5
+    hair_normals /= np.maximum(normal_lengths[:, None], 1e-8)
+    # Binary visual-hull gradients vanish at some voxel corners. In those
+    # cases use the shell point's outward displacement from its closest GNM
+    # skin anchor; never store a zero normal in the local frame.
+    anchors = np.sum(bind_triangles * bary[..., None], axis=1)
+    outward = candidates - anchors
+    outward_length = np.linalg.norm(outward, axis=1, keepdims=True)
+    fallback = outward / np.maximum(outward_length, 1e-8)
+    fallback_bad = np.linalg.norm(fallback, axis=1) < 1e-5
+    fallback[fallback_bad] = bind_normal[fallback_bad]
+    hair_normals[degenerate_normal] = fallback[degenerate_normal]
+    # Align the occupancy gradient with the shell's outward offset from GNM.
+    flip = np.sum(hair_normals * outward, axis=1) < 0.0
+    hair_normals[flip] *= -1.0
     flow = np.broadcast_to(np.asarray([0.0, 0.0, -1.0], np.float32), hair_normals.shape).copy()
     hair_tangent = flow - np.sum(flow * hair_normals, axis=1, keepdims=True) * hair_normals
     weak = np.linalg.norm(hair_tangent, axis=1) < 0.2
-    alternate = np.broadcast_to(np.asarray([1.0, 0.0, 0.0], np.float32), hair_normals.shape)
-    hair_tangent[weak] = alternate[weak] - np.sum(alternate[weak] * hair_normals[weak], axis=1, keepdims=True) * hair_normals[weak]
+    axes = np.eye(3, dtype=np.float32)[np.argmin(np.abs(hair_normals), axis=1)]
+    hair_tangent[weak] = axes[weak] - np.sum(axes[weak] * hair_normals[weak], axis=1, keepdims=True) * hair_normals[weak]
     hair_tangent /= np.maximum(np.linalg.norm(hair_tangent, axis=1, keepdims=True), 1e-8)
     hair_bitangent = np.cross(hair_normals, hair_tangent)
     hair_bitangent /= np.maximum(np.linalg.norm(hair_bitangent, axis=1, keepdims=True), 1e-8)
     hair_frame = np.stack((hair_tangent, hair_bitangent, hair_normals), axis=-1)
     local_rotations = np.matmul(np.transpose(bind_frame, (0, 2, 1)), hair_frame).astype(np.float32)
+    rotation_error = np.linalg.norm(np.swapaxes(local_rotations, 1, 2) @ local_rotations - np.eye(3), axis=(1, 2))
+    if not np.isfinite(local_rotations).all() or float(rotation_error.max(initial=0.0)) > 1e-4:
+        raise ValueError("Hair shell produced non-orthonormal local rotation frames")
     # Surface-aligned ellipsoids overlap along a strand direction while staying
     # thin across the visual-hull surface. This reduces round-dot scalp coverage.
     scales = np.broadcast_to(np.asarray([0.004, 0.0025, 0.0008], np.float32),
@@ -327,6 +345,12 @@ def main() -> None:
         "mean_shell_offset_m": float(np.linalg.norm(local_offsets, axis=1).mean()) if len(local_offsets) else None,
         "p95_shell_offset_m": float(np.quantile(np.linalg.norm(local_offsets, axis=1), 0.95)) if len(local_offsets) else None,
         "hair_local_scales_m": [0.004, 0.0025, 0.0008],
+        "degenerate_visual_hull_normal_count": int(degenerate_normal.sum()),
+        "normal_fallback_count": int(degenerate_normal.sum()),
+        "local_rotation_orthogonality_error_p95": float(np.quantile(rotation_error, 0.95)),
+        "local_rotation_orthogonality_error_max": float(rotation_error.max(initial=0.0)),
+        "local_rotation_determinant_min": float(np.linalg.det(local_rotations).min()),
+        "local_rotation_determinant_max": float(np.linalg.det(local_rotations).max()),
         "hair_orientation": "visual-hull surface frame, with tangent projected from the posterior flow axis",
         "runtime_seconds": time.perf_counter() - start,
         "attachment_file": str(binding_path),
