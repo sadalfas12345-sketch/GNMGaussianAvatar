@@ -100,10 +100,22 @@ def main() -> None:
     corners = np.concatenate((source[:20, :20].reshape(-1, 3), source[:20, -20:].reshape(-1, 3),
                               source[-20:, :20].reshape(-1, 3), source[-20:, -20:].reshape(-1, 3)))
     background = torch.as_tensor(np.median(corners, axis=0) / 255.0, dtype=torch.float32, device="mps")
+    bg_rgb = np.median(corners, axis=0).round().clip(0, 255).astype(np.uint8)
+    lab = cv2.cvtColor(source, cv2.COLOR_RGB2LAB).astype(np.float32)
+    bg_lab = cv2.cvtColor(bg_rgb.reshape(1, 1, 3), cv2.COLOR_RGB2LAB).astype(np.float32)[0, 0]
+    foreground = (np.linalg.norm(lab - bg_lab[None, None, :], axis=-1) > 10.0).astype(np.uint8)
+    foreground = cv2.morphologyEx(foreground, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+    contours, _ = cv2.findContours(foreground, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    foreground = np.zeros_like(foreground)
+    if contours:
+        cv2.drawContours(foreground, [max(contours, key=cv2.contourArea)], -1, 1, -1)
+    foreground_mask = foreground.astype(bool)
     neutral_t = torch.as_tensor(neutral_np, dtype=torch.float32, device="mps")
     neutral_means, neutral_rots, neutral_scales = attachment.evaluate(neutral_t, faces)
+    sh_degree = int(checkpoint.get("sh_degree", 0))
     model = GaussianModel(neutral_means, scales=neutral_scales,
-                          quats=matrix_to_quaternion(neutral_rots)).to("mps")
+                          quats=matrix_to_quaternion(neutral_rots), sh_degree=sh_degree,
+                          active_sh_degree=int(checkpoint.get("active_sh_degree", sh_degree))).to("mps")
     model.load_state_dict(checkpoint["model_state"])
     # Restore the attached neutral state after loading the trained appearance
     # parameters; checkpoint means contain the optimized neutral offsets in
@@ -136,12 +148,23 @@ def main() -> None:
             model.means.copy_(means_i)
             model.raw_scales.copy_(scales_i.clamp_min(1e-8).log())
             model.raw_quats.copy_(matrix_to_quaternion(rot_i))
-            image = render(model, cam, background=background).clamp(0, 1)
+            render_aux = render(model, cam, background=background, return_aux=True)
+            image = render_aux.image.clamp(0, 1)
+            coverage = (1.0 - render_aux.final_T).clamp(0, 1)
         torch.mps.synchronize()
         arr = (image.cpu().numpy() * 255).astype(np.uint8)
         Image.fromarray(arr).save(args.output / f"{name}.png")
+        coverage_np = coverage.cpu().numpy()
+        foreground_coverage = coverage_np[foreground_mask]
+        background_coverage = coverage_np[~foreground_mask]
+        if name == "neutral":
+            heat = cv2.applyColorMap((coverage_np * 255).round().astype(np.uint8), cv2.COLORMAP_VIRIDIS)
+            cv2.imwrite(str(args.output / "neutral_coverage.png"), heat)
         metrics[name] = {"rendered": str(args.output / f"{name}.png"),
-                         "max_vertex_displacement_m": float(torch.linalg.vector_norm(mesh - neutral_t, dim=-1).max().cpu())}
+                         "max_vertex_displacement_m": float(torch.linalg.vector_norm(mesh - neutral_t, dim=-1).max().cpu()),
+                         "foreground_pixel_fraction_coverage_gt_0_5": float(np.mean(foreground_coverage > 0.5)),
+                         "foreground_pixel_mean_coverage": float(foreground_coverage.mean()),
+                         "background_pixel_fraction_coverage_gt_0_1": float(np.mean(background_coverage > 0.1))}
     report = {
         "checkpoint": str(args.checkpoint), "width": width, "height": height,
         "gaussian_count": len(triangle_ids), "device": "PyTorch MPS / MetalSplat",

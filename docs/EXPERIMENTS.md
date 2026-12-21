@@ -135,6 +135,12 @@ is rejected; the color variation is not a simple per-view exposure offset.
 The per-view transforms and visual comparison are in
 `../evidence/appearance/color_normalization_*`.
 
+The profile attachment-centre overlay projects each neutral GNM-bound
+Gaussian through the calibrated `view_06` camera and uses the same 3px-cell
+depth tolerance as color sampling. It shows 7,871 visible base GNM centers
+and 2,233 visible hair-shell centers at 512px. This is a sampling-layout
+diagnostic, not evidence of accurate continuous surface coverage.
+
 The next appearance iteration needs a better coverage/visibility model for
 the shell and scalp boundary before more full-resolution fits. Increasing
 Gaussian count alone is not justified by these results.
@@ -191,3 +197,26 @@ PYTHONPATH=src:vendor/GNM:vendor/metalsplat/src /path/to/mps-python \
 The 2D mouth fit is a useful diagnostic, but the appearance transfer and
 animated result remain below acceptance. Do not use the seeded checkpoint as
 the final avatar.
+
+## 2026-12-22: matched view-dependent appearance and coverage diagnostics
+
+Compared degree-1 spherical harmonics (SH) with a degree-0 RGB baseline using
+34,747 identical GNM-bound Gaussians, the same eight training views, `view_04`
+as holdout, 250 iterations and the same MPS backend. The RGB run reached
+27.1523 dB / 0.8829 SSIM in 38.72 s with 815 MB peak process RSS. SH reached
+26.9618 dB / 0.8881 SSIM in 38.96 s with 816 MB RSS: SSIM improved by 0.0053,
+while PSNR dropped by 0.1906 dB. The rendered front, held-out three-quarter
+and profile images were inspected; both remain too soft, and hair plus
+silhouette artifacts remain visible. This small metric change is not a visual
+pass.
+
+MetalSplat accumulated-opacity diagnostics report foreground coverage above
+0.5 for 97.4–99.1% of pixels across the matched neutral views, depending on
+checkpoint and view. Mean foreground coverage is 0.957–0.983. Thus broad
+raster coverage is present, but opacity also spills into 8.1–23.3% of pixels
+outside the thresholded foreground mask, most strongly around the profile
+silhouette. These alpha statistics do not prove surface correspondence or
+appearance quality; the detached-looking hair-edge opacity agrees with the
+visual defects. Evidence with renders and coverage maps is
+`../evidence/appearance/degree1_render_coverage_diagnostic.png`; the matched
+RGB/SH view comparison is `../evidence/appearance/rgb_vs_sh_degree1_512_three_views.png`.

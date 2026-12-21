@@ -80,7 +80,7 @@
         "geometry and opacity drift"
       ],
       "score": null,
-      "status": "512px appearance and reference-derived hair-shell fits visually fail. A 34,748-splat hair shell did not improve held-out PSNR/SSIM and profile scalp stippling remains",
+      "status": "512x545 multiview MPS appearance gate failed after matched RGB versus degree-1 SH fits; front, held-out three-quarter and profile were visually inspected. Opacity coverage is high but silhouette spill and visible hair/appearance artifacts remain. Score stays null.",
       "evidence": [
         "evidence/appearance/holdout_threequarter_128_report.json",
         "evidence/appearance/holdout_profile_128_report.json",
@@ -94,7 +94,17 @@
         "evidence/appearance/hair_shell_512_candidate_report.json",
         "evidence/appearance/hair_shell_r256_512_report.json",
         "evidence/appearance/shell_compare_profile_512.png",
-        "evidence/appearance/shell_compare_heldout_512.png"
+        "evidence/appearance/shell_compare_heldout_512.png",
+        "evidence/appearance/rgb_vs_sh_degree1_512_three_views.png",
+        "evidence/appearance/degree1_render_coverage_diagnostic.png",
+        "outputs/appearance/rgb_degree0_512_matched/training_report.json",
+        "outputs/appearance/sh_degree1_512/training_report.json",
+        "outputs/coverage/degree1_view_03.png/validation_report.json",
+        "outputs/coverage/degree1_view_04.png/validation_report.json",
+        "outputs/coverage/degree1_view_06.png/validation_report.json",
+        "outputs/coverage/rgb_view_03.png/validation_report.json",
+        "outputs/coverage/rgb_view_04.png/validation_report.json",
+        "outputs/coverage/rgb_view_06.png/validation_report.json"
       ],
       "pilot_results": {
         "backend": "MetalSplat / PyTorch MPS",
@@ -189,7 +199,10 @@
         "method": "Anisotropic hair-shell Gaussians bound to GNM triangles; local frame follows the visual-hull surface with tangent projected from the posterior flow axis. Base skin Gaussians retain the GNM triangle frame.",
         "proxy": {
           "backend": "MetalSplat / PyTorch MPS",
-          "training_resolution": [128, 136],
+          "training_resolution": [
+            128,
+            136
+          ],
           "gaussian_count": 34748,
           "hair_shell_gaussian_count": 8047,
           "iterations": 80,
@@ -200,12 +213,21 @@
           "training_seconds": 3.709984084000098,
           "peak_process_rss_bytes": 766050304,
           "five_state_render_seconds": 0.25241245800043544,
-          "states": ["neutral", "smile", "jaw_open", "blink", "asymmetric"],
+          "states": [
+            "neutral",
+            "smile",
+            "jaw_open",
+            "blink",
+            "asymmetric"
+          ],
           "visual_review": "The directional hair streaks are more visible, but the 512px proxy render has substantial speckling around the ear and face and visible shell gaps. The numerical holdout score is not a realism pass."
         },
         "proxy_hair_scale_factor_1_0": {
           "backend": "MetalSplat / PyTorch MPS",
-          "training_resolution": [128, 136],
+          "training_resolution": [
+            128,
+            136
+          ],
           "gaussian_count": 34748,
           "hair_shell_gaussian_count": 8047,
           "iterations": 80,
@@ -220,7 +242,10 @@
         },
         "seeded_uniform_shell_sampling": {
           "backend": "MetalSplat / PyTorch MPS",
-          "training_resolution": [128, 136],
+          "training_resolution": [
+            128,
+            136
+          ],
           "gaussian_count": 34747,
           "hair_shell_gaussian_count": 8046,
           "iterations": 80,
@@ -236,7 +261,10 @@
         },
         "affine_multiview_color_normalization": {
           "backend": "MetalSplat / PyTorch MPS",
-          "training_resolution": [128, 136],
+          "training_resolution": [
+            128,
+            136
+          ],
           "gaussian_count": 34747,
           "iterations": 80,
           "training_seconds": 3.7539759169994795,
@@ -266,7 +294,10 @@
         },
         "512px_followup": {
           "backend": "MetalSplat / PyTorch MPS",
-          "training_resolution": [512, 545],
+          "training_resolution": [
+            512,
+            545
+          ],
           "gaussian_count": 34748,
           "hair_shell_gaussian_count": 8047,
           "iterations": 250,
@@ -292,10 +323,58 @@
           "evidence/appearance/color_normalization_proxy128_report.json",
           "evidence/appearance/color_normalization_proxy128_deformation_report.json",
           "evidence/appearance/color_normalization_profile_comparison.png",
+          "evidence/appearance/profile_attachment_centers.png",
           "evidence/appearance/oriented_hair512_dark_surface_report.json",
           "evidence/appearance/oriented_hair512_deformation_render_report.json",
           "evidence/appearance/oriented_hair_surface_comparison.png"
         ]
+      },
+      "matched_rgb_vs_sh_degree1_512": {
+        "backend": "MetalSplat / PyTorch MPS",
+        "host": "Apple M5 16 GB",
+        "resolution": [
+          512,
+          545
+        ],
+        "iterations": 250,
+        "gaussian_count": 34747,
+        "training_views": 8,
+        "held_out_view": "view_04.png",
+        "rgb_degree0": {
+          "holdout_psnr_db": 27.1523380279541,
+          "holdout_ssim": 0.8828899264335632,
+          "training_seconds": 38.7247314453125,
+          "peak_process_rss_bytes": 815251456
+        },
+        "sh_degree1": {
+          "holdout_psnr_db": 26.961774826049805,
+          "holdout_ssim": 0.8881459832191467,
+          "training_seconds": 38.959438291999504,
+          "peak_process_rss_bytes": 816168960
+        },
+        "sh_delta_vs_rgb": {
+          "psnr_db": -0.19056320190429688,
+          "ssim": 0.005256056785583496,
+          "training_seconds": 0.23470684699950398,
+          "peak_process_rss_bytes": 917504
+        },
+        "neutral_foreground_coverage_gt_0_5": {
+          "rgb_view_03": 0.9743358074,
+          "rgb_view_04": 0.9770193827,
+          "rgb_view_06": 0.987574263,
+          "sh_view_03": 0.9753363898,
+          "sh_view_04": 0.9784890331,
+          "sh_view_06": 0.9907577626
+        },
+        "neutral_background_coverage_gt_0_1": {
+          "rgb_view_03": 0.0921043565,
+          "rgb_view_04": 0.0995563403,
+          "rgb_view_06": 0.2287219241,
+          "sh_view_03": 0.0805344616,
+          "sh_view_04": 0.0814464196,
+          "sh_view_06": 0.2332538263
+        },
+        "visual_review": "Front, withheld three-quarter and profile renders inspected. Both fits remain too soft with visible hair and silhouette artifacts. Coverage is high within foreground masks but opacity spill is visible outside them. No passing appearance score."
       }
     },
     "animation": {

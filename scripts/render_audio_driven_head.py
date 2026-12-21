@@ -136,7 +136,10 @@ def main() -> None:
     opacities = torch.full((len(means),), 0.95, dtype=torch.float32, device="mps")
     quats = torch.zeros((len(means), 4), dtype=torch.float32, device="mps")
     quats[:, 0] = 1.0
-    model = GaussianModel(means, scales=scales, quats=quats, opacities=opacities, colors=colors).to("mps")
+    sh_degree = int(checkpoint.get("sh_degree", 0)) if checkpoint is not None else 0
+    active_sh_degree = int(checkpoint.get("active_sh_degree", sh_degree)) if checkpoint is not None else 0
+    model = GaussianModel(means, scales=scales, quats=quats, opacities=opacities, colors=colors,
+                          sh_degree=sh_degree, active_sh_degree=active_sh_degree).to("mps")
     interior_gaussians = np.zeros(len(means), dtype=bool)
     if checkpoint is not None:
         model.load_state_dict(checkpoint["model_state"])

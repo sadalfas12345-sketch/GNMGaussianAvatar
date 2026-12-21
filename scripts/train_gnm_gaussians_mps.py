@@ -140,6 +140,10 @@ def main() -> None:
     parser.add_argument("--holdout", type=str, default="view_06.png")
     parser.add_argument("--hair-binding", type=Path)
     parser.add_argument("--normalize-multiview-color", action="store_true")
+    parser.add_argument("--sh-degree", type=int, choices=(0, 1, 2), default=0,
+                        help="Use view-dependent spherical harmonics for appearance")
+    parser.add_argument("--sh-regularization", type=float, default=0.1,
+                        help="L2 penalty on non-DC SH coefficients")
     parser.add_argument("--output", type=Path, default=Path("outputs/appearance_lowres"))
     parser.add_argument("--checkpoint", type=Path, default=Path("checkpoints/gnm_gaussian_lowres.pt"))
     args = parser.parse_args()
@@ -365,7 +369,8 @@ def main() -> None:
     initial_opacity = np.where(color_count > 0, 0.92, 0.08).astype(np.float32)
     opacities = torch.as_tensor(initial_opacity, dtype=torch.float32, device="mps")
     model = GaussianModel(means.detach(), scales=scales.detach(), quats=quats,
-                          opacities=opacities, colors=torch.as_tensor(initial_colors, device="mps")).to("mps")
+                          opacities=opacities, colors=torch.as_tensor(initial_colors, device="mps"),
+                          sh_degree=args.sh_degree, active_sh_degree=0).to("mps")
     # Small appearance refinements are allowed to move each splat away from its
     # bind point. The final delta is converted back to the triangle-local frame
     # and stays bounded so the mesh remains the source of motion.
@@ -379,7 +384,7 @@ def main() -> None:
     optimizer = torch.optim.Adam([
         {"params": [model.means], "lr": 0.0005},
         {"params": [model.raw_scales], "lr": 0.002},
-        {"params": [model.raw_colors], "lr": 0.03},
+        {"params": [getattr(model, model.color_param_name)], "lr": 0.03},
         {"params": [model.raw_opacities], "lr": 0.006},
     ])
     background_by_view = {name: value[2] for name, value in data.items()}
@@ -387,6 +392,8 @@ def main() -> None:
     losses = []
     start = time.perf_counter()
     for step in range(args.iterations):
+        if args.sh_degree > 0 and step == max(1, args.iterations // 4):
+            model.active_sh_degree = args.sh_degree
         batch_ids = rng.choice(len(train_names), size=min(args.views_per_step, len(train_names)), replace=False)
         optimizer.zero_grad(set_to_none=True)
         photometric = []
@@ -397,6 +404,8 @@ def main() -> None:
         delta = (model.means - bind_means) * movable[:, None]
         scale_delta = model.raw_scales - bind_raw_scales
         loss = torch.stack(photometric).mean()
+        if args.sh_degree > 0 and args.sh_regularization > 0:
+            loss = loss + float(args.sh_regularization) * model.raw_sh[:, 1:, :].square().mean()
         loss = loss + float(args.offset_regularization) * delta.square().sum(-1).mean()
         loss = loss + float(args.scale_regularization) * scale_delta.square().mean()
         loss.backward()
@@ -440,6 +449,8 @@ def main() -> None:
         "identity": identity, "triangle_ids": binding_ids,
         "barycentric": binding_bary, "local_offsets": local_offsets,
         "local_rotations": initial_local_rotations,
+        "sh_degree": args.sh_degree, "active_sh_degree": model.active_sh_degree,
+        "sh_regularization": args.sh_regularization,
         "model_state": model.state_dict(),
         "training_views": train_names, "holdout": args.holdout,
         "resolution": [width, round(431 * width / 405)],
@@ -450,7 +461,14 @@ def main() -> None:
         "gaussian_count": int(len(means)), "hair_shell_gaussian_count": int(hair_count),
         "hair_binding": str(args.hair_binding) if args.hair_binding else None,
         "training_views": train_names, "held_out_view": args.holdout,
-        "optimized_parameters": ["per-Gaussian RGB", "opacity", "bounded local-frame center offsets", "bounded Gaussian scales"],
+        "optimized_parameters": [
+            "per-Gaussian RGB" if args.sh_degree == 0 else f"degree-{args.sh_degree} view-dependent spherical harmonics",
+            "opacity", "bounded local-frame center offsets", "bounded Gaussian scales",
+        ],
+        "sh_degree": args.sh_degree,
+        "active_sh_degree": model.active_sh_degree,
+        "sh_activation_step": (max(1, args.iterations // 4) + 1) if args.sh_degree > 0 else None,
+        "sh_regularization": args.sh_regularization,
         "initial_gaussian_scale_factor": args.scale_factor,
         "initial_scalp_scale_factor": args.scalp_scale_factor,
         "initial_hair_scale_factor": args.hair_scale_factor,
